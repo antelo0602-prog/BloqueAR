@@ -1,0 +1,361 @@
+
+/* ───────── v89 · Lo común de toda la app (interfaz «A · Pampa al atardecer») ─────────
+   Lo inyectan build.sh y package.sh en TODAS las páginas (antes que el resto). Va junto con comun/comun.js.
+   · Paleta, letras y medidas como variables (las usan también el inicio nuevo y los paneles de Gente y Vos).
+   · Componentes propios (prefijo .bq-): cabecera, hoja de abajo, «Cómo se juega», fin de partida, aviso, volumen.
+   · «Piel A» para lo que ya tienen los juegos (barra .top, hojas #modal, menú #side, carteles .ccard): sólo cuando
+     comun.js le pone html.bq-piel (los juegos de mesa, los solitarios, MarcAR, InvasorAR, LaberintAR, PoblAR y la Pampa).
+     No toca el tablero ni el dibujo de ningún juego. */
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:600 800;font-display:swap;src:url(fuentes/bricolage-800.woff2) format('woff2')}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(fuentes/atkinson-400.woff2) format('woff2')}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(fuentes/atkinson-700.woff2) format('woff2')}
+/* v90 · Color de la app: «Azul» (predeterminado, el de la app original) o «Verde» (el de la v89). Lo elige
+   Vos › Ajustes › Color; comun.js pone html[data-tema] antes de dibujar. Los nombres de las variables siguen
+   siendo los de la pampa (monte = fondo, mate = tarjeta…): sólo cambian los valores. */
+:root{
+  --monte:#0E1626;--mate:#16233A;--mate-claro:#1F2F4A;--alambre:#3B5280;--cal:#F2F4FA;--pasto-seco:#A9B6CD;
+  --maiz:#F2C14E;--maiz-osc:#3A2E0A;--cielo:#8CC8F0;--ceibo:#E8606A;--hondo:#111D31;
+  --linea:#26385A;--velo:rgba(3,7,16,.6);--mate-t:rgba(22,35,58,.92);--alambre-t:rgba(59,82,128,.55);--mate-claro-t:rgba(31,47,74,.6);
+  --tinta-suave:#47546C;--btn-on-tx:#3B4A66;--cab-act:rgba(242,244,250,.1);--sombra-c:rgba(2,6,16,.5);
+  --tabs-bg:rgba(11,18,32,.96);--monte-55:rgba(14,22,38,.55);--monte-88:rgba(14,22,38,.88);--monte-94:rgba(14,22,38,.94);--campo-1:#1D2D49;--campo-2:#0E1626;
+  --f-titulo:'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif;
+  --f-texto:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --r-s:10px;--r-m:16px;--r-l:24px;--r-hoja:28px;
+  --t-1:30px;--t-2:21px;--t-3:16px;--t-4:13px;
+  --bq-sombra:0 10px 30px var(--sombra-c);
+  --bq-cab-h:52px;
+}
+html[data-tema="verde"]{
+  --monte:#1B2E24;--mate:#243C2F;--mate-claro:#2E4A3A;--alambre:#456650;--cal:#F3EFE4;--pasto-seco:#B7C4AE;
+  --cielo:#9FD3EE;--ceibo:#E0565B;--hondo:#1D3527;
+  --linea:var(--linea);--velo:rgba(5,10,7,.55);--mate-t:rgba(36,60,47,.9);--alambre-t:rgba(69,102,80,.55);--mate-claro-t:rgba(46,74,58,.55);
+  --tinta-suave:#4B5F4F;--btn-on-tx:#3F5546;--cab-act:rgba(243,239,228,.1);--sombra-c:rgba(6,14,10,.45);
+  --tabs-bg:rgba(20,35,27,.95);--monte-55:rgba(16,28,22,.55);--monte-88:rgba(16,28,22,.88);--monte-94:rgba(16,28,22,.94);--campo-1:#2E4A3A;--campo-2:#1B2E24;
+}
+html[data-tema="azul"],html:not([data-tema]){color-scheme:dark}
+
+/* ── Íconos de línea ── */
+.bq-ico{width:22px;height:22px;display:block;flex:none;pointer-events:none}
+
+/* ── Botones (píldoras) ── */
+.bq-btn{min-height:48px;border-radius:999px;padding:0 20px;border:0;font:700 15.5px/1.15 var(--f-texto);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none;
+  background:var(--mate-claro);color:var(--cal);-webkit-tap-highlight-color:transparent;touch-action:manipulation;text-align:center}
+.bq-btn.prim{background:var(--maiz);color:var(--maiz-osc)}
+.bq-btn.borde{background:transparent;box-shadow:inset 0 0 0 1.5px var(--alambre)}
+.bq-btn.ancho{width:100%}
+.bq-btn:active{filter:brightness(.92)}
+.bq-btn:focus-visible,.bq-cab-b:focus-visible,.bq-hoja :focus-visible,.bq-aviso :focus-visible{outline:3px solid var(--cielo);outline-offset:2px}
+.bq-link{background:none;border:0;padding:0;min-height:44px;color:var(--cielo);font:700 15px var(--f-texto);cursor:pointer;text-align:left}
+
+/* ── Hoja de abajo (propia) ── */
+.bq-velo{position:fixed;inset:0;z-index:60;background:var(--velo);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s}
+.bq-velo.on{opacity:1}
+.bq-hoja{width:min(560px,100%);max-height:88%;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--mate);color:var(--cal);font:400 16px/1.42 var(--f-texto);
+  border-radius:var(--r-hoja) var(--r-hoja) 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.45);
+  transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.8,.2,1);box-sizing:border-box;-webkit-text-size-adjust:100%}
+.bq-velo.on .bq-hoja{transform:none}
+.bq-asa{display:block;width:42px;height:5px;border-radius:5px;background:var(--alambre);margin:0 auto 6px;border:0;padding:0}
+.bq-hoja-cab{display:flex;align-items:center;gap:8px;margin:2px 0 4px}
+.bq-hoja-cab h2{flex:1;margin:0;font:800 26px/1.1 var(--f-titulo);letter-spacing:-.3px;color:var(--cal)}
+.bq-x{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--mate-claro);color:var(--cal);display:grid;place-items:center;cursor:pointer}
+.bq-hoja p{margin:6px 0;color:var(--pasto-seco)}
+.bq-hoja b,.bq-hoja strong{color:var(--cal)}
+.bq-tres{counter-reset:p;list-style:none;padding:0;margin:10px 0 6px}
+.bq-tres li{counter-increment:p;display:flex;gap:12px;align-items:flex-start;padding:7px 0;color:var(--cal)}
+.bq-tres li::before{content:counter(p);flex:none;width:28px;height:28px;border-radius:50%;background:var(--maiz);color:var(--maiz-osc);font-weight:700;display:grid;place-items:center;font-size:14px;margin-top:-2px}
+.bq-botones{display:grid;gap:10px;margin-top:14px}
+.bq-botones.dos{grid-template-columns:1fr 1fr}
+.bq-reglas{border-top:1px solid var(--alambre);margin-top:14px;padding-top:4px}
+.bq-reglas>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--cielo);font-weight:700}
+.bq-reglas>summary::-webkit-details-marker{display:none}
+.bq-reglas>summary::after{content:'';width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:-4px 0 0 10px;transition:transform .2s}
+.bq-reglas[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.bq-reglas ul{margin:4px 0 8px;padding-left:20px;color:var(--pasto-seco)}
+.bq-reglas li{margin:5px 0}
+
+/* ── Volumen general ── */
+.bq-vol{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 2px}
+.bq-vol .bq-ico{color:var(--pasto-seco)}
+.bq-vol label{flex:none;font:700 15px var(--f-texto);color:var(--cal)}
+.bq-vol input[type=range]{flex:1;min-width:0;height:32px;accent-color:var(--maiz);margin:0}
+.bq-vol output{flex:none;width:44px;text-align:right;font:700 14px var(--f-texto);color:var(--pasto-seco);font-variant-numeric:tabular-nums}
+.bq-vol-fila{margin:0 0 10px;padding:6px 12px;border-radius:var(--r-m);background:var(--mate-t);box-shadow:inset 0 0 0 1px var(--alambre-t)}
+
+/* ── Aviso de arriba (cola única) ── */
+.bq-aviso{position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:2147483100;max-width:520px;margin:0 auto;visibility:hidden;
+  background:var(--cal);color:var(--monte);border-radius:16px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:var(--bq-sombra);font:400 14.5px/1.3 var(--f-texto);
+  transform:translateY(calc(-100% - 40px));transition:transform .25s ease,visibility 0s .25s;pointer-events:none}
+.bq-aviso.on{transform:none;visibility:visible;transition:transform .25s ease}
+.bq-aviso.listo{pointer-events:auto}
+.bq-aviso .bq-av-i{font-size:24px;line-height:1;flex:none}
+.bq-aviso .bq-av-t{flex:1;min-width:0}
+.bq-aviso .bq-av-t b{display:block;font-weight:700}
+.bq-aviso.alerta{background:#F7DEDC;box-shadow:var(--bq-sombra),inset 4px 0 0 var(--ceibo)}
+.bq-aviso button{flex:none;min-height:40px;min-width:56px;padding:0 14px;border-radius:999px;border:0;background:var(--monte);color:var(--cal);font:700 14px var(--f-texto);cursor:pointer}
+.bq-aviso .bq-av-x{background:transparent;color:var(--tinta-suave);min-width:40px;padding:0;font-size:18px}
+
+/* ── Fin de partida (propio) ── */
+.bq-fin{text-align:center}
+.bq-fin .bq-fin-ico{font-size:52px;line-height:1;margin:6px 0 4px}
+.bq-fin .bq-res{font:800 40px/1 var(--f-titulo);letter-spacing:-1px;margin:6px 0 6px;color:var(--cal)}
+.bq-fin .bq-tanteo{color:var(--pasto-seco);font-variant-numeric:tabular-nums;margin:0}
+.bq-ganado{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:10px;margin:18px 0 6px}
+.bq-ganado div{background:var(--mate-claro);border-radius:var(--r-m);padding:12px 6px}
+.bq-ganado b{display:block;font:800 24px/1.1 var(--f-titulo);font-variant-numeric:tabular-nums;color:var(--cal)}
+.bq-ganado small{color:var(--pasto-seco);font-size:12.5px}
+.bq-objeto{display:flex;align-items:center;gap:12px;text-align:left;background:var(--mate-claro);border-radius:var(--r-m);padding:12px;margin-top:10px}
+.bq-objeto .bq-oi{width:48px;height:48px;border-radius:12px;background:#3A3218;display:grid;place-items:center;font-size:26px;flex:none}
+.bq-objeto small{display:block;color:var(--pasto-seco);font-size:13px}
+.bq-nivel{margin:16px 0 0;text-align:left}
+.bq-nivel small{color:var(--pasto-seco);font-size:13px;display:flex;justify-content:space-between;margin-bottom:6px}
+.bq-nivel .bq-barra{height:10px;background:var(--hondo);border-radius:6px;overflow:hidden}
+.bq-nivel .bq-barra i{display:block;height:100%;width:0;background:var(--maiz);border-radius:6px;transition:width 1s cubic-bezier(.2,.8,.2,1) .25s}
+
+/* ── Cabecera común (la .top de cada juego, rearmada) ── */
+.bq-cab-b{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:var(--cal);display:grid;place-items:center;position:relative;cursor:pointer;padding:0;text-decoration:none}
+.bq-cab-b:active{background:var(--cab-act)}
+.bq-punto{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--maiz);box-shadow:0 0 0 2px var(--monte)}
+html.bq-piel .app>.top,html.bq-cabz .app>.top.bq-cab,html:is(.bq-piel,.bq-cabz) .top.bq-cab{background:var(--monte)!important;border-bottom:1px solid var(--linea)!important;color:var(--cal);gap:2px!important;
+  min-height:var(--bq-cab-h);padding-top:max(2px,env(safe-area-inset-top))!important;padding-bottom:2px!important;padding-left:max(4px,env(safe-area-inset-left))!important;padding-right:max(4px,env(safe-area-inset-right))!important;box-sizing:border-box}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .brand{flex:1;min-width:0;display:block!important;justify-content:center;text-align:center;font:800 19px/1.1 var(--f-titulo)!important;letter-spacing:-.2px!important;color:var(--cal)!important;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0!important;order:0}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .brand span,html:is(.bq-piel,.bq-cabz) .top.bq-cab .brand b,html:is(.bq-piel,.bq-cabz) .top.bq-cab .brand i{color:inherit!important;font:inherit!important;letter-spacing:inherit!important}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .brand .beta{display:none}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab.bq-angosta .brand{text-align:left;padding-left:2px}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .icon-btn{margin-left:0!important;min-width:44px!important;width:44px;height:44px!important;border-radius:50%!important;border:0!important;background:transparent!important;color:var(--cal)!important;box-shadow:none!important;
+  display:grid!important;place-items:center;padding:0!important;font-size:18px;position:relative}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .icon-btn[hidden]{display:none!important}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .icon-btn:active{background:var(--cab-act)!important}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .icon-btn:focus-visible{outline:3px solid var(--cielo);outline-offset:1px}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .games-btn{display:grid!important;width:48px;min-width:48px!important;height:48px!important}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .top-tools{display:flex;align-items:center;gap:0;margin:0}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .bq-der{display:flex;align-items:center;gap:0;flex:none}
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .badge,html:is(.bq-piel,.bq-cabz) .top.bq-cab .cx-badge{top:4px!important;right:2px!important}
+/* el título queda centrado aunque a la derecha haya más botones: a la izquierda se reserva lo mismo */
+html:is(.bq-piel,.bq-cabz) .top.bq-cab .bq-izq{display:flex;align-items:center;flex:none}
+
+/* ── Piel A para las hojas (#modal .sheet), el menú (#side .side-panel) y los carteles (.ccard) de los juegos ── */
+html.bq-piel .modal{background:var(--velo)!important}
+html.bq-piel .sheet,html.bq-piel .side-panel,html.bq-piel:not(.bq-sin-cartel) .ccard{background:var(--mate)!important;color:var(--cal)!important;border-color:var(--linea)!important;font-family:var(--f-texto)}
+html.bq-piel .sheet{border-radius:var(--r-hoja) var(--r-hoja) 0 0!important;border:0!important}
+html.bq-piel:not(.bq-sin-cartel) .ccard{border-radius:var(--r-l)!important;border:0!important;box-shadow:var(--bq-sombra),0 0 0 1px var(--alambre-t)!important}
+html.bq-piel .sheet>header h2,html.bq-piel .sheet h2,html.bq-piel .sheet h3,html.bq-piel:not(.bq-sin-cartel) .ccard h2,html.bq-piel:not(.bq-sin-cartel) .ccard h3,html.bq-piel .side-panel h2,html.bq-piel .side-panel h3{font-family:var(--f-titulo)!important;font-weight:800!important;color:var(--cal)!important;letter-spacing:-.2px}
+html.bq-piel:not(.bq-sin-cartel) .ccard h3,html.bq-piel:not(.bq-sin-cartel) .ccard h2{font-size:28px!important;line-height:1.08!important}
+html.bq-piel .sheet h4,html.bq-piel:not(.bq-sin-cartel) .ccard h4,html.bq-piel .side-panel h4{font-family:var(--f-titulo)!important;color:var(--cal)!important}
+html.bq-piel .sheet p,html.bq-piel .sheet li,html.bq-piel .sheet ul,html.bq-piel .sheet ol,html.bq-piel:not(.bq-sin-cartel) .ccard p,html.bq-piel:not(.bq-sin-cartel) .ccard li,html.bq-piel .side-panel p{color:var(--pasto-seco)!important}
+html.bq-piel .sheet b,html.bq-piel .sheet strong,html.bq-piel:not(.bq-sin-cartel) .ccard b,html.bq-piel:not(.bq-sin-cartel) .ccard strong{color:var(--cal)}
+html.bq-piel .sheet .cap,html.bq-piel:not(.bq-sin-cartel) .ccard .cap,html.bq-piel .sheet small,html.bq-piel:not(.bq-sin-cartel) .ccard small{color:var(--pasto-seco)!important}
+html.bq-piel .sheet a:not(.btn),html.bq-piel:not(.bq-sin-cartel) .ccard a:not(.btn){color:var(--cielo)}
+html.bq-piel .sheet>header .x,html.bq-piel .sheet .x{width:44px!important;height:44px!important;border-radius:50%!important;background:var(--mate-claro)!important;color:var(--cal)!important;border:0!important}
+html.bq-piel .sheet .btn,html.bq-piel:not(.bq-sin-cartel) .ccard .btn,html.bq-piel .side-panel .btn{min-height:48px;border-radius:999px!important;border:0!important;background:var(--mate-claro)!important;color:var(--cal)!important;box-shadow:none!important;font-family:var(--f-texto);font-weight:700}
+html.bq-piel .sheet .btn small,html.bq-piel:not(.bq-sin-cartel) .ccard .btn small{color:var(--pasto-seco)!important;opacity:1!important}
+html.bq-piel .sheet .btn.go,html.bq-piel:not(.bq-sin-cartel) .ccard .btn.go,html.bq-piel .side-panel .btn.go{background:var(--maiz)!important;color:var(--maiz-osc)!important}
+html.bq-piel .sheet .btn.go small,html.bq-piel:not(.bq-sin-cartel) .ccard .btn.go small{color:var(--maiz-osc)!important}
+html.bq-piel .sheet .btn.on,html.bq-piel:not(.bq-sin-cartel) .ccard .btn.on{background:var(--cal)!important;color:var(--monte)!important;box-shadow:none!important}
+html.bq-piel .sheet .btn.on small{color:var(--btn-on-tx)!important}
+html.bq-piel .sheet .btn:has(small),html.bq-piel:not(.bq-sin-cartel) .ccard .btn:has(small){border-radius:16px!important}
+html.bq-piel .sheet .btn.link,html.bq-piel:not(.bq-sin-cartel) .ccard .btn.link{background:none!important;color:var(--cielo)!important;text-decoration:none}
+html.bq-piel .sheet .btn:disabled,html.bq-piel:not(.bq-sin-cartel) .ccard .btn:disabled{opacity:.45}
+html.bq-piel .sheet input:not([type=range]):not([type=checkbox]):not([type=radio]),html.bq-piel .sheet select,html.bq-piel .sheet textarea,
+html.bq-piel:not(.bq-sin-cartel) .ccard input:not([type=range]):not([type=checkbox]):not([type=radio]){background:var(--monte)!important;color:var(--cal)!important;border:1.5px solid var(--alambre)!important;border-radius:14px!important}
+html.bq-piel .sheet input[type=range],html.bq-piel:not(.bq-sin-cartel) .ccard input[type=range]{accent-color:var(--maiz)}
+html.bq-piel:not(.bq-sin-cartel) .ccard .lines,html.bq-piel .sheet .lines{background:var(--mate-claro)!important;border:0!important;border-radius:var(--r-m)!important}
+html.bq-piel:not(.bq-sin-cartel) .ccard .lines .win,html.bq-piel .sheet .lines .win{color:#8FD6A6!important}
+/* v94 · Casillas del resultado y tablas dentro de un cartel u hoja oscuros: antes quedaban crema con la letra clara encima
+   (no se leía el tiempo, las pistas, las movidas ni los puestos de LudAR). Ahora son del mismo material que el cartel. */
+html.bq-piel:not(.bq-sin-cartel) .ccard .stats>div,html.bq-piel .sheet .stats>div,
+html.bq-piel:not(.bq-sin-cartel) .ccard .posi,html.bq-piel .sheet .posi,
+html.bq-piel:not(.bq-sin-cartel) .ccard .recs,html.bq-piel .sheet .recs{background:var(--mate-claro)!important;border:0!important;border-radius:var(--r-m)!important;color:var(--cal)!important}
+html.bq-piel:not(.bq-sin-cartel) .ccard .stats b,html.bq-piel .sheet .stats b{color:var(--cal)!important;font-family:var(--f-titulo)!important;font-size:20px!important}
+html.bq-piel:not(.bq-sin-cartel) .ccard .stats small,html.bq-piel .sheet .stats small{color:var(--pasto-seco)!important;font-size:12px!important}
+html.bq-piel:not(.bq-sin-cartel) .ccard .stats .rec b,html.bq-piel .sheet .stats .rec b,
+html.bq-piel:not(.bq-sin-cartel) .ccard .stats .rec small,html.bq-piel .sheet .stats .rec small{color:var(--maiz)!important}
+html.bq-piel:not(.bq-sin-cartel) .ccard .posi div,html.bq-piel .sheet .posi div,
+html.bq-piel:not(.bq-sin-cartel) .ccard .recs div,html.bq-piel .sheet .recs div{color:var(--cal)!important}
+html.bq-piel:not(.bq-sin-cartel) .ccard .posi b,html.bq-piel .sheet .posi b,
+html.bq-piel:not(.bq-sin-cartel) .ccard .recs b,html.bq-piel .sheet .recs b{color:var(--cal)!important;font-family:var(--f-titulo)!important}
+html.bq-piel:not(.bq-sin-cartel) .ccard .posi .win,html.bq-piel .sheet .posi .win,
+html.bq-piel:not(.bq-sin-cartel) .ccard .posi .win b,html.bq-piel .sheet .posi .win b{color:var(--maiz)!important}
+html.bq-piel .mreg{background:var(--mate-claro-t)!important;border-color:var(--alambre)!important}
+html.bq-piel .side-panel{background:var(--monte)!important;border-left:1px solid var(--linea)!important}
+html.bq-piel .side-panel button:not(.btn):not(.bq-btn):not(.bq-x),html.bq-piel .side-panel>a{font-family:var(--f-texto)}
+html.bq-piel .menu-list button,html.bq-piel .menu-list a{background:var(--mate)!important;border:0!important;border-radius:14px!important;color:var(--cal)!important;min-height:50px;font-family:var(--f-texto)!important;font-weight:700!important}
+html.bq-piel .menu-list button:active,html.bq-piel .menu-list a:active{background:var(--mate-claro)!important}
+html.bq-piel .side-head h2{font:800 24px/1.1 var(--f-titulo)!important;color:var(--cal)!important}
+html.bq-piel .side-x{border-radius:50%!important;background:var(--mate-claro)!important;color:var(--cal)!important;border:0!important}
+html.bq-piel .side .note{color:var(--pasto-seco)!important}
+html.bq-piel .side-panel .rk-mine{background:var(--mate)!important;border-color:transparent!important;color:var(--cal)}html.bq-piel .side-panel .rk-mine small{color:var(--pasto-seco)!important}
+html.bq-piel .toast{font-family:var(--f-texto)}
+
+/* v94 · un cartel nunca queda cortado: si no entra de alto (celular acostado), se desplaza por dentro y se achica un poco */
+html.bq-piel:not(.bq-sin-cartel) .ccard{max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media (max-height:500px) and (orientation:landscape){
+  html.bq-piel:not(.bq-sin-cartel) .ccard{padding:12px 16px 12px!important;gap:7px!important;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px)}
+  html.bq-piel:not(.bq-sin-cartel) .ccard h3,html.bq-piel:not(.bq-sin-cartel) .ccard h2{font-size:22px!important}
+  html.bq-piel:not(.bq-sin-cartel) .ccard .ic{font-size:26px!important;line-height:1!important}
+}
+/* ── Acostado (poca altura): cabecera más baja ── */
+@media (max-height:500px) and (orientation:landscape){
+  :root{--bq-cab-h:44px}
+  html:is(.bq-piel,.bq-cabz) .top.bq-cab .icon-btn,html:is(.bq-piel,.bq-cabz) .top.bq-cab .games-btn,.bq-cab-b{width:44px!important;height:40px!important}
+  html:is(.bq-piel,.bq-cabz) .top.bq-cab .brand{font-size:18px!important}
+  .bq-hoja{max-height:94%;max-height:94dvh}
+}
+@media (prefers-reduced-motion:reduce){.bq-velo,.bq-hoja,.bq-aviso,.bq-nivel .bq-barra i{transition:none!important}}
+html.sin-anim .bq-velo,html.sin-anim .bq-hoja,html.sin-anim .bq-aviso{transition:none!important}
+/* PoolAR: en partida, con el celular parado, los jugadores suben a la barra en lugar del nombre */
+html:is(.bq-piel,.bq-cabz) body.hudarriba .top.bq-cab .brand{display:none!important}
+html:is(.bq-piel,.bq-cabz) body.hudarriba .top.bq-cab .bq-izq{min-width:0!important}
+/* Ajustes › letra más grande (I3): hojas, menús, carteles y lo propio de comun */
+html.blq-letra-grande .bq-hoja .bq-cuerpo,html.blq-letra-grande .bq-aviso .bq-av-t{zoom:1.12}
+html.blq-letra-grande .sheet .body>*,html.blq-letra-grande .ccard>*,html.blq-letra-grande .side-panel>*{zoom:1.1}
+html.blq-letra-grande .top.bq-cab .brand{font-size:21px!important}
+/* v101b · «Letra y botones más grandes» también agranda los botones: los de la barra de arriba (48 px) y los de jugar de
+   TrucAR y UnoAR (Envido, Truco, ¡UNO!…), BuscaminAR y SolitARio (la barra de abajo) */
+html.blq-letra-grande{--bq-cab-h:56px}
+html.blq-letra-grande:is(.bq-piel,.bq-cabz) .top.bq-cab .icon-btn{min-width:48px!important;width:48px;height:48px!important}
+html.blq-letra-grande .acts .act{min-height:52px;font-size:16.5px}
+html.blq-letra-grande .barra button{min-height:60px;font-size:14px}
+html.blq-sin-anim .bq-velo,html.blq-sin-anim .bq-hoja,html.blq-sin-anim .bq-aviso,html.blq-sin-anim .bq-nivel .bq-barra i{transition:none!important}
+/* v90 · Vos › Ajustes › Color: dos muestras tocables */
+.g9v-temas{display:flex;gap:8px;flex:none}
+.g9v-temas .g9v-tema{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:999px;border:2px solid var(--alambre)!important;background:var(--mate-claro);color:var(--cal);font:700 14px/1 var(--f-texto);cursor:pointer}
+.g9v-temas .g9v-tema[aria-checked="true"]{border-color:var(--maiz)!important;background:var(--hondo)}
+.g9v-tema:focus-visible{outline:3px solid var(--cielo);outline-offset:2px}
+.g9v-muestra{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.g9v-m-azul{background:linear-gradient(135deg,#1F2F4A 0 50%,#0E1626 50%)}
+.g9v-m-verde{background:linear-gradient(135deg,#2E4A3A 0 50%,#1B2E24 50%)}
+@media (max-width:380px){.g9v-tema-ren{flex-wrap:wrap}.g9v-temas{width:100%}.g9v-tema{flex:1;justify-content:center}}
+/* v90 · C1 · PC (≥1024 px con mouse): las hojas de abajo pasan a ventanas centradas y los menús de cada
+   juego (#modal .sheet con piel) también. En celular y tablet no cambia nada. */
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  .bq-velo{align-items:center;padding:24px}
+  .bq-hoja{width:min(600px,100%);max-height:86vh;border-radius:var(--r-l);padding:18px 26px 24px;box-shadow:0 24px 60px var(--sombra-c);transform:translateY(14px) scale(.98);opacity:0;transition:transform .18s ease,opacity .18s ease}
+  .bq-velo.on .bq-hoja{transform:none;opacity:1}
+  .bq-hoja .bq-asa{display:none}
+  .bq-hoja-cab h2{font-size:28px}
+  html.bq-piel .modal{align-items:center!important;justify-content:center!important}
+  html.bq-piel .modal>.sheet{border-radius:var(--r-l)!important;max-height:86vh!important;margin:auto!important;box-shadow:0 24px 60px var(--sombra-c)!important}
+  html.bq-piel .modal>.sheet .grab,html.bq-piel .modal>.sheet .asa{display:none!important}
+  .bq-cab-b:hover,html:is(.bq-piel,.bq-cabz) .top.bq-cab .icon-btn:hover{background:var(--cab-act)!important}
+  .bq-btn:hover{filter:brightness(1.06)}
+  .bq-aviso{left:auto;right:20px;width:400px;margin:0}
+  .g9v-tema-ren{flex-wrap:wrap}.g9v-tema-ren .g9v-temas{width:100%}.g9v-tema-ren .g9v-tema{flex:1;justify-content:center}
+}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:reduce){.bq-hoja{transition:none}}
+/* v90 · C1: el aviso de la primera vez de los solitarios y LaberintAR («Listo») sigue el color de la app */
+html.bq-piel .tip1 .btn.go{background:var(--maiz)!important;border-color:var(--maiz)!important;color:var(--maiz-osc)!important}
+
+/* ───────── v92 · Configuración de los juegos (BLQ_UI.config) ─────────
+   Grupos con título, controles grandes con el valor a la vista, lo avanzado plegado y el botón fijo abajo.
+   Va igual dentro de la hoja propia de cada juego (#sheet) y en la hoja común. */
+.bq-cfg{font-family:var(--f-texto);color:var(--cal);display:flex;flex-direction:column;gap:12px;text-align:left}
+.bq-cfg h3{font:700 var(--t-4)/1.2 var(--f-titulo);letter-spacing:.02em;color:var(--pasto-seco);margin:0 0 8px}
+.bq-cfg-res{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:var(--r-m);background:var(--hondo);box-shadow:inset 0 0 0 1.5px var(--maiz)}
+.bq-cfg-res span{font-size:var(--t-4);color:var(--pasto-seco)}
+.bq-cfg-res b{font:800 var(--t-3)/1.3 var(--f-titulo);color:var(--cal)}
+.bq-cfg-g{background:var(--mate-claro-t);border-radius:var(--r-m);padding:12px;box-shadow:inset 0 0 0 1px var(--linea)}
+.bq-cfg-c+.bq-cfg-c{margin-top:14px}
+.bq-cfg-et{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 2px 7px;font-size:var(--t-4);color:var(--pasto-seco)}
+.bq-cfg-et span{font-weight:700}
+.bq-cfg-val{font-weight:700;color:var(--maiz);text-align:right}
+.bq-cfg-ay{margin:7px 2px 0;font-size:var(--t-4);line-height:1.35;color:var(--pasto-seco)}
+/* Segmentos: todas las opciones a la vista, del mismo ancho */
+.bq-cfg-seg{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--hondo);box-shadow:inset 0 0 0 1px var(--linea)}
+.bq-cfg-seg button,.bq-cfg-chips button{appearance:none;border:0;margin:0;font:700 15px/1.15 var(--f-texto);color:var(--cal);background:transparent;border-radius:11px;min-height:46px;padding:7px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:background .15s,color .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.bq-cfg-seg button small,.bq-cfg-chips button small,.bq-cfg-lista button small,.bq-cfg-sw small,.bq-cfg-pie small{display:block;font-weight:400;font-size:12px;line-height:1.2;color:var(--pasto-seco)}
+.bq-cfg-seg button.on{background:var(--maiz);color:var(--maiz-osc);box-shadow:0 2px 8px var(--sombra-c)}
+:root .bq-cfg .bq-cfg-seg button.on small,:root .bq-cfg .bq-cfg-chips button.on small,:root .bq-cfg .bq-cfg-jugar small{color:var(--maiz-osc)!important;opacity:.78!important}
+.bq-cfg-ic{font-size:18px;line-height:1}
+/* Chips: muchas opciones cortas, se acomodan en renglones */
+.bq-cfg-chips{display:flex;flex-wrap:wrap;gap:8px}
+.bq-cfg-chips button{flex:1 1 auto;min-width:64px;min-height:44px;padding:8px 14px;background:var(--hondo);box-shadow:inset 0 0 0 1.5px var(--linea);border-radius:999px;flex-direction:row}
+.bq-cfg-chips button.on{background:var(--maiz);color:var(--maiz-osc);box-shadow:none}
+/* Lista: opciones con explicación, una por renglón */
+.bq-cfg-lista{display:flex;flex-direction:column;gap:6px}
+.bq-cfg-lista button{appearance:none;border:0;margin:0;text-align:left;font:700 15px/1.2 var(--f-texto);color:var(--cal);background:var(--hondo);border-radius:12px;min-height:52px;padding:9px 44px 9px 14px;position:relative;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--linea);touch-action:manipulation}
+.bq-cfg-lista button.on{box-shadow:inset 0 0 0 2px var(--maiz)}
+.bq-cfg-rd{position:absolute;right:14px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--alambre)}
+.bq-cfg-lista button.on .bq-cfg-rd{box-shadow:inset 0 0 0 6px var(--maiz)}
+.bq-cfg-lista .bq-cfg-ic{margin-right:6px}
+/* Interruptor: renglón entero tocable */
+.bq-cfg-sw{appearance:none;border:0;margin:0;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:transparent;color:var(--cal);font:700 15px/1.25 var(--f-texto);min-height:48px;padding:4px 2px;cursor:pointer;touch-action:manipulation}
+.bq-cfg-sw-t{display:flex;flex-direction:column;gap:2px}
+.bq-cfg-sw-k{flex:0 0 auto;width:50px;height:30px;border-radius:999px;background:var(--hondo);box-shadow:inset 0 0 0 1.5px var(--alambre);position:relative;transition:background .18s}
+.bq-cfg-sw-k i{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--pasto-seco);transition:transform .18s,background .18s}
+.bq-cfg-sw.on .bq-cfg-sw-k{background:var(--maiz);box-shadow:none}
+.bq-cfg-sw.on .bq-cfg-sw-k i{transform:translateX(20px);background:var(--maiz-osc)}
+/* Deslizador */
+.bq-cfg-rg input{width:100%;accent-color:var(--maiz);height:36px}
+/* Lo avanzado, plegado */
+.bq-cfg-mas{padding:0}
+.bq-cfg-mas summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:13px 44px 13px 14px;position:relative;min-height:48px;justify-content:center}
+.bq-cfg-mas summary::-webkit-details-marker{display:none}
+.bq-cfg-mas summary::after{content:'';position:absolute;right:18px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:2px solid var(--pasto-seco);border-bottom:2px solid var(--pasto-seco);transform:rotate(45deg);transition:transform .18s}
+.bq-cfg-mas[open] summary::after{transform:rotate(225deg);margin-top:-2px}
+.bq-cfg-mas-t{font:700 15px/1.2 var(--f-titulo);color:var(--cal)}
+.bq-cfg-mas summary small{font-size:12px;color:var(--pasto-seco);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bq-cfg-mas>.bq-cfg-c{padding:0 12px}
+.bq-cfg-mas>.bq-cfg-c:last-child,.bq-cfg-mas>.bq-cfg-ay:last-child{padding-bottom:12px}
+.bq-cfg-mas>.bq-cfg-ay{padding:0 12px}
+/* Pie fijo: el botón principal siempre a mano */
+.bq-cfg-pie{position:sticky;bottom:-16px;z-index:2;display:flex;flex-direction:column;gap:8px;margin:2px -4px -16px;padding:12px 4px calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(to bottom,transparent,var(--mate) 12px);box-shadow:0 28px 0 var(--mate)}   /* v101: lo de abajo del pie no asoma por debajo (en la compu se veía un pedazo de texto) */
+.bq-cfg-jugar{min-height:54px;font:800 17px/1.1 var(--f-titulo)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.bq-cfg-otros{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.bq-cfg-otros .bq-btn{min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:700}
+.bq-cfg button:focus-visible,.bq-cfg summary:focus-visible,.bq-cfg input:focus-visible{outline:3px solid var(--cielo);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.bq-cfg *{transition:none!important}}
+/* Acostado: dos columnas para los grupos y, desde la v101, los botones de jugar en una tercera columna a la derecha que
+   queda siempre a la vista (antes el pie iba abajo, fijo, y en un teléfono acostado tapaba casi todas las opciones) */
+@media (orientation:landscape) and (max-height:520px){
+  .bq-cfg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(178px,.6fr);align-items:start;row-gap:0;column-gap:10px}
+  .bq-cfg>*{margin-bottom:10px}
+  .bq-cfg-res{grid-column:1/3}
+  .bq-cfg-pie{grid-column:3;grid-row:1/span 40;position:sticky;top:0;bottom:auto;align-self:start;flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:0;background:none;box-shadow:none}
+  .bq-cfg-pie .bq-cfg-jugar{flex:none;min-height:58px}
+  .bq-cfg-pie .bq-cfg-otros{flex:none;display:flex;flex-direction:column;gap:8px}.bq-cfg-pie .bq-cfg-otros .bq-btn{flex:none;min-height:44px;font-size:13px;padding:4px 8px}
+  .bq-cfg-pie .bq-cfg-otros small{display:none}
+  .bq-cfg-res{padding:7px 12px}.bq-cfg-res span{display:none}
+  .bq-cfg-seg button,.bq-cfg-chips button{min-height:40px}.bq-cfg-lista button{min-height:44px}
+}
+/* PC: dos columnas cuando la ventana es ancha */
+@media (min-width:1024px) and (hover:hover){
+  .bq-cfg{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:12px}
+  .bq-cfg-res,.bq-cfg-pie{grid-column:1/-1}
+  .bq-cfg-pie{flex-direction:row;align-items:center}.bq-cfg-pie .bq-cfg-jugar{flex:1.2}.bq-cfg-pie .bq-cfg-otros{flex:1.4;display:flex;gap:8px}.bq-cfg-pie .bq-cfg-otros .bq-btn{flex:1}
+  .bq-cfg-seg button:hover:not(.on),.bq-cfg-chips button:hover:not(.on),.bq-cfg-lista button:hover{background:var(--mate-claro)}
+}
+/* La hoja de configuración más ancha donde sobra lugar (acostado y PC), para las dos columnas */
+@media (orientation:landscape) and (max-height:520px){html .sheet:has(.bq-cfg-raiz),html .bq-hoja:has(.bq-cfg){width:min(820px,96vw)!important;max-width:none!important}}
+@media (min-width:1024px) and (hover:hover){html .sheet:has(.bq-cfg-raiz),html .bq-hoja:has(.bq-cfg){width:min(780px,92vw)!important;max-width:none!important}}
+.bq-cfg-pinta{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--k,#888);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25),0 0 0 1.5px rgba(255,255,255,.35);vertical-align:-3px}
+
+/* v95 · Letra mínima de 11 px en toda la app (antes había rótulos de 8 a 10,5: marcadores de BloqueAR, barra de EstanciAR,
+   PoblAR, MarcAR, PoolAR, FortinAR). Quedan afuera los rótulos dibujados sobre el mapa de PoblAR, que se agrandan con el zoom. */
+html body .games-btn b,html body .games b{font-size:11px!important;letter-spacing:0!important}
+html body .eyebrow,html body .mini-stats span,html body .record,html body .top-rail #solo-area #card-stats .mini-stats span{font-size:11px!important}
+html body .tool small,html body .ph83{font-size:11px!important}
+html body .mano-tag{font-size:11px!important}
+html body .fuerza .lbl small,html body .tirar small,html body .efx small{font-size:11px!important}
+html body .mc-reloj small,html body .armabox .nom,html body .tb{font-size:11px!important}html body .mc-lbl{font-size:13.5px!important}
+html body .app.immersive #score .pl small,html body .app.immersive .status small,html body .app.immersive .total-hand span,html body .app.immersive .dev-shortcuts .dev-empty,
+html body .app.immersive .dev-shortcuts .dev-x,html body .app.immersive .act b,html body .act .act-n,html body .app.immersive .activity-head{font-size:11px!important}
+html body .marca em{font-size:11px!important}
+html body .pt-titulo small{font-size:11px!important}
+/* BloqueAR en el celular: con la letra de 11, los tres rótulos del marcador entran sin cortarse («PU…») */
+@media (max-width:700px){html body .top-rail .eyebrow,html body .top-rail .mini-stats span{letter-spacing:0!important;white-space:nowrap}
+  html body .top-rail #solo-area #card-stats{grid-template-columns:max-content max-content max-content!important;justify-content:space-between!important;column-gap:4px!important}
+  html body .top-rail #solo-area #card-stats .eyebrow{overflow:visible!important;text-overflow:clip!important}}
+
+/* v97 · La cabecera común también en las páginas que no llevan la piel entera (EstanciAR): html.bq-cabz.
+   Variante «campo» (html.bq-cab-campo): mismos botones en los mismos lugares, con la madera y el dorado de la estancia. */
+html.bq-cabz.bq-cab-campo .top.bq-cab{background:linear-gradient(180deg,#2b2114,#1d160d)!important;border-bottom:1px solid #4d3c22!important;color:#f3e9d2!important}
+html.bq-cabz.bq-cab-campo .top.bq-cab .brand{color:#f3e9d2!important}
+html.bq-cabz.bq-cab-campo .top.bq-cab .brand span{color:#e0bc62!important}
+html.bq-cabz.bq-cab-campo .top.bq-cab .icon-btn,html.bq-cabz.bq-cab-campo .top.bq-cab .bq-cab-b{color:#f3e9d2!important}
+html.bq-cabz.bq-cab-campo .top.bq-cab .icon-btn:active{background:rgba(243,233,210,.12)!important}
+
+/* v97b · Íconos propios (rellenos) */
+svg.bqi{width:1.2em;height:1.2em;flex:none;vertical-align:-.22em;display:inline-block;overflow:visible}
+svg.bqi[width]{width:auto;height:auto;vertical-align:middle}
+svg.bqi.bqi-t{margin-right:.4em}
