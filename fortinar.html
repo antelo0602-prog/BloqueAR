@@ -189,7 +189,7 @@ body.arrastrando #mundo{cursor:grabbing}
 @media (max-height:520px){.c87 .modo-d{font-size:11.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 </style>
 <link rel="stylesheet" href="comun.23fc3472.css">
-<script src="comun.f93be9e0.js"></script>
+<script src="comun.9fa5b33e.js"></script>
 <script>(function(){var k='blq-comun-re';try{if(window.__BLQ_COMUN){sessionStorage.removeItem(k);return;}if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();return;}}catch(_){}addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b1019;color:#f3ead8;font:17px/1.4 system-ui,sans-serif';d.innerHTML='<b style="font-size:20px">No se pudo abrir del todo</b><span>Falta un archivo de la app. Revisá la conexión y probá de nuevo.</span><button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#E8B04A;color:#1b1206;font:700 17px system-ui">Probar de nuevo</button>';d.querySelector('button').onclick=function(){try{sessionStorage.removeItem(k);}catch(_){}location.reload();};document.body.appendChild(d);});})();</script>
 </head>
 <body>
@@ -2854,20 +2854,34 @@ function dibujarPuesto(G, pu, yo) {
   c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.stroke();
 }
 /* ── Niebla: una grilla de casillas estirada en isométrica con suavizado ── */
+// v120: la niebla ya no se estira sobre toda la pantalla en cada cuadro (era lo más caro del dibujo). Se pinta una sola vez en
+// una lámina del tamaño de la pantalla (con un borde de reserva) y se vuelve a pintar sólo cuando cambia lo que se ve, el zoom,
+// o cuando la cámara se corre más que el borde; el resto de los cuadros se pega tal cual. Se ve igual que antes.
+const NB_BORDE = 96;
 function niebla(G, yo) {
   const J = G.jug[yo], W = G.W, H = G.H;
-  if (!R.nCv || R.nCv.width !== W) { R.nCv = document.createElement('canvas'); R.nCv.width = W; R.nCv.height = H; R.nCx = R.nCv.getContext('2d'); R.nImg = R.nCx.createImageData(W, H); }
-  const p = R.nImg.data;
-  for (let i = 0; i < W * H; i++) { const v = J.vis[i] ? 0 : J.exp[i] ? 118 : 250; const k = i * 4; p[k] = 9; p[k + 1] = 14; p[k + 2] = 20; p[k + 3] = v; }
-  R.nCx.putImageData(R.nImg, 0, 0);
-  const c = R.cx, z = R.cam.z;
-  c.save(); c.imageSmoothingEnabled = true;
-  // (x,y) casilla → pantalla: matriz [HX, HY, -HX, HY]
-  const d = R.dpr; c.setTransform(HX * z * d, HY * z * d, -HX * z * d, HY * z * d, ((0 - R.cam.x) * z + R.W / 2) * d, ((0 - R.cam.y) * z + R.H / 2) * d);
-  c.drawImage(R.nCv, 0, 0);
+  let cambio = false;
+  if (!R.nCv || R.nCv.width !== W || R.nCv.height !== H) { R.nCv = document.createElement('canvas'); R.nCv.width = W; R.nCv.height = H; R.nCx = R.nCv.getContext('2d'); R.nImg = R.nCx.createImageData(W, H);
+    const q = R.nImg.data; for (let i = 0; i < W * H; i++) { const k = i * 4; q[k] = 9; q[k + 1] = 14; q[k + 2] = 20; q[k + 3] = 255; } cambio = true; }
+  const p = R.nImg.data, vis = J.vis, exp = J.exp;
+  for (let i = 0, k = 3; i < W * H; i++, k += 4) { const v = vis[i] ? 0 : exp[i] ? 118 : 250; if (p[k] !== v) { p[k] = v; cambio = true; } }
+  if (cambio) R.nCx.putImageData(R.nImg, 0, 0);
+  const c = R.cx, z = R.cam.z, d = R.dpr, m = Math.round(NB_BORDE * d);
+  const ox = ((0 - R.cam.x) * z + R.W / 2) * d, oy = ((0 - R.cam.y) * z + R.H / 2) * d;   // dónde cae en la pantalla la esquina del mapa
+  const fw = Math.ceil(R.W * d) + 2 * m, fh = Math.ceil(R.H * d) + 2 * m;
+  if (!R.nF) { R.nF = document.createElement('canvas'); R.nFx = R.nF.getContext('2d'); }
+  if (cambio || R.nF.width !== fw || R.nF.height !== fh || R.nZ !== z || Math.abs(ox - R.nOx) > m - 1 || Math.abs(oy - R.nOy) > m - 1) {
+    const f = R.nFx; if (R.nF.width !== fw || R.nF.height !== fh) { R.nF.width = fw; R.nF.height = fh; }
+    f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fw, fh); f.imageSmoothingEnabled = true;
+    // (x,y) casilla → pantalla: matriz [HX, HY, -HX, HY]
+    f.setTransform(HX * z * d, HY * z * d, -HX * z * d, HY * z * d, ox + m, oy + m);
+    f.drawImage(R.nCv, 0, 0);
+    R.nOx = ox; R.nOy = oy; R.nZ = z; R.nPint = (R.nPint || 0) + 1;
+  }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(R.nF, Math.round(ox - R.nOx) - m, Math.round(oy - R.nOy) - m);
   c.restore();
 }
-/* ── Minimapa (rombo) ── */
 function minimapa(G, yo, cv, sel) {
   const x = cv.getContext('2d'), W = G.W, H = G.H, w = cv.width, h = cv.height, J = G.jug[yo];
   if (!R.mBase || R.mBase.width !== w) { R.mBase = document.createElement('canvas'); R.mBase.width = w; R.mBase.height = h; }

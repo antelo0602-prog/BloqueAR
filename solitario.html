@@ -124,6 +124,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .carta.meta .cara,.carta.meta .dorso{box-shadow:0 0 0 3px #7ce9e5,0 0 20px 3px #7ce9e5}
 .hueco.luz,.hueco.meta{border:3px solid #7ce9e5;box-shadow:0 0 20px 3px #7ce9e5aa;color:#7ce9e5}.hueco.luz{border-color:#ffd75e;box-shadow:0 0 22px 4px #ffd75eaa;color:#ffd75e;animation:luzP .42s ease-in-out 4 alternate}
 @keyframes luzP{to{filter:brightness(1.25)}}
+/* v117 · Araña: 10 columnas, cartas angostas (el número y el palo grandes arriba) */
+.mesa[hidden]{display:none}
+#mesaA .carta .esq{left:5%;top:3%;font-size:max(13px,calc(var(--cw)*.4));flex-direction:row;gap:1px;align-items:baseline}
+#mesaA .carta .esq i{font-size:max(12px,calc(var(--cw)*.34));margin:0}
+#mesaA .carta .med{font-size:calc(var(--cw)*.52);padding-top:calc(var(--ch)*.3)}
+#mesaA .hueco.mazo{font:700 13px/1.1 system-ui;color:rgba(230,240,220,.6)}
+#mesaA .ah-n{position:absolute;font:700 12px/1.2 system-ui;color:rgba(230,240,220,.75);white-space:nowrap;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.carta.luz .cara,.carta.luz .dorso,.hueco.luz{animation:none}}
 .carta.no{animation:no .3s}
 @keyframes no{25%{margin-left:-5px}75%{margin-left:5px}}
@@ -139,7 +146,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (orientation:landscape) and (max-height:560px){.barra{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:8px;top:auto;flex-direction:column;width:84px;padding:0;border:0;background:none;z-index:5}.barra button{min-height:46px}}
 </style>
 <link rel="stylesheet" href="comun.23fc3472.css">
-<script src="comun.f93be9e0.js"></script>
+<script src="comun.9fa5b33e.js"></script>
 <script>(function(){var k='blq-comun-re';try{if(window.__BLQ_COMUN){sessionStorage.removeItem(k);return;}if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();return;}}catch(_){}addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b1019;color:#f3ead8;font:17px/1.4 system-ui,sans-serif';d.innerHTML='<b style="font-size:20px">No se pudo abrir del todo</b><span>Falta un archivo de la app. Revisá la conexión y probá de nuevo.</span><button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#E8B04A;color:#1b1206;font:700 17px system-ui">Probar de nuevo</button>';d.querySelector('button').onclick=function(){try{sessionStorage.removeItem(k);}catch(_){}location.reload();};document.body.appendChild(d);});})();</script>
 </head>
 <body>
@@ -152,6 +159,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
   <div class="hud" id="hud"></div>
   <div class="mesa" id="mesa" aria-label="Mesa del solitario"></div>
+  <div class="mesa" id="mesaA" aria-label="Mesa de la Araña" hidden></div>
   <div class="barra" id="barra"></div>
 </div>
 <div class="over" id="over" hidden></div>
@@ -314,6 +322,66 @@ function semillaConSolucion(robo,R=Math.random,nivel='normal'){const L=bancoSol(
 function fechaSol(t=Date.now()){return new Date(t-3*3600e3).toISOString().slice(0,10);}
 function semillaDelDia(fecha=fechaSol()){const L=bancoSol(1,'normal')||CON_SOL[1],dia=Math.floor(Date.parse(fecha+'T12:00:00Z')/864e5);return L.length?L[(dia*7919)%L.length]:dia;}
 
+
+/* ───────── v117 · Araña (decisión del usuario del 4/12: «un solitario nuevo») ─────────
+   Dos mazos (104 cartas), 10 columnas (las 4 primeras con 6 cartas y las otras con 5; sólo la de arriba boca arriba) y 50
+   cartas en el mazo, que se reparten de a 10 (una por columna, cinco veces).
+   · Cartas 0..103: número = c%13+1. Con 1 palo son todas picas; con 2 palos, picas y corazones (un mazo de 13 de cada uno, alternados).
+   · Se baja de mayor a menor SIN importar el palo, pero sólo se mueve junta una corrida del MISMO palo.
+   · En una columna vacía va cualquier carta. Una corrida completa del rey al as del mismo palo sale sola de la mesa.
+   · Para repartir no puede haber columnas vacías (salvo que ya no queden 10 cartas en la mesa para taparlas).
+   · Se gana sacando las 8 corridas. Puntos: se arranca en 500, cada movida resta 1 y cada corrida suma 100. */
+/*@ARANA_BANCO@*/var ARANA_BANCO={"1":[107919,115838,123757,131676,139595,147514,155433,163352,171271,179190,187109,202947,210866,218785,226704,234623,242542,250461,266299,274218,282137,290056,297975,305894,313813,321732,329651,337570,345489,353408,361327,369246,377165,385084,408841,416760,432598,440517,448436,464274,472193,480112,488031,495950,503869,535545,543464,551383,567221,583059,590978,606816,614735,622654,630573,638492,646411,654330,662249,670168,678087,686006,693925,701844,709763,717682,725601,733520,749358,757277,773115,781034,796872,804791,812710,820629,844386,852305,868143,891900,899819,907738,915657,923576,931495,939414,947333,955252,963171,971090,979009,986928,994847,1002766,1010685,1018604,1034442,1042361,1050280,1058199,1066118,1074037,1081956,1089875,1097794,1105713,1113632,1129470,1137389,1145308,1153227,1161146,1169065,1176984,1184903,1208660,1216579,1224498,1240336,1248255,1256174,1264093,1272012,1287850,1311607,1319526,1327445,1343283,1351202,1359121,1367040,1374959,1398716,1406635,1414554,1422473,1430392,1446230,1462068,1469987,1477906,1485825,1493744,1501663,1509582,1517501,1525420,1533339,1557096,1565015,1572934,1588772,1596691,1604610,1612529,1620448,1628367,1636286,1644205,1652124,1660043,1667962,1675881,1683800,1691719,1699638,1707557,1715476,1731314,1739233,1747152,1755071,1762990,1778828,1786747,1794666,1802585,1810504,1826342,1842180,1850099,1858018,1865937,1873856,1881775,1889694,1897613,1905532,1913451,1921370,1929289,1937208,1945127,1953046,1960965,1968884,1976803,1984722,1992641,2000560,2008479,2016398,2024317,2032236,2040155,2048074,2055993,2063912,2071831,2079750,2087669,2095588,2103507,2111426,2119345,2127264,2135183,2143102,2158940,2166859,2190616,2198535,2214373,2222292,2230211,2238130,2261887,2277725,2293563,2301482,2309401,2317320,2325239,2341077,2348996,2356915,2364834,2380672,2388591,2396510],"2":[207919,223757,231676,239595,247514,255433,271271,279190,287109,295028,302947,318785,326704,334623,342542,350461,358380,366299,382137,390056,397975,413813,429651,437570,445489,461327,469246,477165,485084,493003,508841,516760,524679,532598,540517,548436,564274,588031,595950,603869,611788,619707,627626,635545,643464,651383,667221,675140,683059,690978,698897,714735,722654,730573,738492,746411,754330,762249,770168,778087,786006,793925,801844,809763,817682,825601,841439,865196,873115,881034,888953,896872,904791,912710,920629,928548,936467,944386,952305,960224,968143,976062,983981,991900,999819,1007738,1015657,1023576,1039414,1047333,1055252,1063171,1071090,1102766,1110685,1118604,1126523,1142361,1150280,1166118,1174037,1181956,1197794,1205713,1213632,1221551,1229470,1237389,1245308,1253227,1261146,1269065,1276984,1292822,1300741,1308660,1316579,1324498,1332417,1348255,1356174,1364093,1379931,1387850,1411607,1419526,1427445,1435364,1443283,1451202,1467040,1474959,1482878,1490797,1498716,1506635,1514554,1530392,1538311,1546230,1562068,1569987,1577906,1593744,1609582,1625420,1633339,1649177,1657096,1665015,1672934,1680853,1688772,1704610,1720448,1728367,1736286,1744205,1752124,1760043]};
+const ARANA=(function(){
+  const num=c=>c%13+1,palo=(c,np)=>np===2?Math.floor(c/13)%2:0;
+  function repartir(seed,np){np=np===2?2:1;const R=rngSol(seed),m=[...Array(104).keys()];
+    for(let i=103;i>0;i--){const j=Math.floor(R()*(i+1));[m[i],m[j]]=[m[j],m[i]];}
+    const tab=[],abajo=[];let k=0;for(let i=0;i<10;i++){const n=i<4?6:5;tab.push(m.slice(k,k+n));abajo.push(n-1);k+=n;}
+    return {np,tab,abajo,mazo:m.slice(k),hechas:[],sal:[],movidas:0,puntos:500};}
+  const copiar=S=>({np:S.np,tab:S.tab.map(c=>c.slice()),abajo:S.abajo.slice(),mazo:S.mazo.slice(),hechas:S.hechas.slice(),sal:(S.sal||[]).map(c=>c.slice()),movidas:S.movidas,puntos:S.puntos});
+  // ¿Desde la carta k hasta el final de la columna i hay una corrida del mismo palo, toda boca arriba?
+  function corrida(S,i,k){const col=S.tab[i];if(!col||k<S.abajo[i]||k<0||k>=col.length)return false;
+    for(let x=k;x<col.length-1;x++)if(num(col[x])!==num(col[x+1])+1||palo(col[x],S.np)!==palo(col[x+1],S.np))return false;return true;}
+  const puede=(S,i,k,j)=>i!==j&&j>=0&&j<10&&corrida(S,i,k)&&(!S.tab[j].length||num(S.tab[j][S.tab[j].length-1])===num(S.tab[i][k])+1);
+  // Si la columna j termina en una corrida completa (rey → as, mismo palo, boca arriba), sale de la mesa.
+  function completa(S,j,dio){const col=S.tab[j],n=col.length;if(n<13||n-13<S.abajo[j])return false;
+    if(num(col[n-13])!==13||!corrida(S,j,n-13))return false;
+    S.hechas.push(palo(col[n-1],S.np));(S.sal=S.sal||[]).push(col.slice(n-13));col.length=n-13;S.puntos+=100;destapar(S,j,dio);return true;}
+  function destapar(S,j,dio){const col=S.tab[j];if(col.length&&S.abajo[j]>=col.length){S.abajo[j]=col.length-1;if(dio)dio.push(col[col.length-1]);}if(!col.length)S.abajo[j]=0;}
+  // m = {t:'mover',i,k,j} | {t:'repartir'}.  Devuelve {ok,dio:[cartas que se dieron vuelta],hechas:n} o un texto.
+  function aplicar(S,m){const dio=[];let h=0;
+    if(m.t==='repartir'){if(S.mazo.length<10)return 'No quedan cartas en el mazo.';
+      const enMesa=S.tab.reduce((a,c)=>a+c.length,0);if(enMesa>=10&&S.tab.some(c=>!c.length))return 'Para repartir no puede haber columnas vacías.';
+      for(let j=0;j<10;j++)S.tab[j].push(S.mazo.pop());S.movidas++;S.puntos=Math.max(0,S.puntos-1);
+      for(let j=0;j<10;j++)if(completa(S,j,dio))h++;return {ok:true,dio,hechas:h,reparto:true};}
+    if(m.t!=='mover')return 'Movida desconocida.';
+    if(!puede(S,m.i,m.k,m.j))return 'Ahí no va.';
+    const cs=S.tab[m.i].slice(m.k);S.tab[m.i].length=m.k;S.tab[m.j].push(...cs);S.movidas++;S.puntos=Math.max(0,S.puntos-1);
+    destapar(S,m.i,dio);if(completa(S,m.j,dio))h++;return {ok:true,dio,hechas:h};}
+  const gano=S=>S.hechas.length===8;
+  // Qué tan buena es una movida (para tocar una carta y para la pista)
+  function valor(S,m){const col=S.tab[m.i],d=S.tab[m.j],c=col[m.k];let v=0;
+    if(d.length){const t=d[d.length-1];if(palo(t,S.np)===palo(c,S.np))v+=50;else v+=8;}
+    else{if(m.k===0)return -1000;v-=m.k===S.abajo[m.i]&&S.abajo[m.i]>0?-5:25;}   // pasar una columna entera a una vacía no sirve; a una vacía, sólo si destapa algo
+    if(m.k===S.abajo[m.i]&&S.abajo[m.i]>0)v+=40;                           // da vuelta una carta
+    if(m.k===0&&d.length)v+=30;                                           // vacía una columna
+    if(m.k>S.abajo[m.i]){const a=col[m.k-1];if(num(a)===num(c)+1){if(palo(a,S.np)===palo(c,S.np))v-=60;else if(d.length&&palo(d[d.length-1],S.np)!==palo(c,S.np))v-=30;}}   // no romper lo que ya está ordenado
+    v+=(col.length-m.k)*.5;return v;}
+  function movidas(S){const out=[];for(let i=0;i<10;i++)for(let k=S.abajo[i];k<S.tab[i].length;k++){if(!corrida(S,i,k))continue;for(let j=0;j<10;j++)if(puede(S,i,k,j))out.push({t:'mover',i,k,j});}
+    if(S.mazo.length>=10)out.push({t:'repartir'});return out;}
+  function mejorPara(S,i,k){let b=null,bv=-999;for(let j=0;j<10;j++){if(!puede(S,i,k,j))continue;const m={t:'mover',i,k,j},v=valor(S,m);if(v>bv){bv=v;b=m;}}return b;}
+  // Pista: la movida que más rinde mirando también la que le sigue (una jugada floja que destapa algo bueno vale la pena).
+  function pista(S){let b=null,bv=0;const ms=movidas(S).filter(m=>m.t==='mover');
+    for(const m of ms){const v1=valor(S,m);if(v1<=-900)continue;const T=copiar(S),r=aplicar(T,m);if(!r.ok)continue;
+      let v2=0;for(const n of movidas(T)){if(n.t!=='mover'||(n.i===m.j&&n.j===m.i))continue;const x=valor(T,n);if(x>v2)v2=x;}
+      const v=v1+(r.hechas?200:0)+(r.dio.length?10:0)+.6*v2;if(v>bv){bv=v;b=m;}}
+    if(b)return b;
+    if(S.mazo.length>=10){const en=S.tab.reduce((a,c)=>a+c.length,0);if(!(en>=10&&S.tab.some(c=>!c.length)))return {t:'repartir'};
+      // hay una columna vacía: primero hay que taparla con algo (lo más corto que haya suelto)
+      let t=null,tl=99;for(const m of ms)if(!S.tab[m.j].length&&m.k>0){const l=S.tab[m.i].length-m.k;if(l<tl){tl=l;t=m;}}if(t)return t;}
+    return null;}
+  return {num,palo,repartir,copiar,corrida,puede,aplicar,gano,valor,movidas,mejorPara,pista};
+})();
 </script>
 <script>
 'use strict';
@@ -521,6 +589,7 @@ function posiciones(){
   return P;
 }
 function render(sinAnim){
+  if(ARANA_ON){aranaRender(sinAnim);return;}
   if(!G)return;if(PISTA_T.length)limpiarPista();L=medidas();const P=posiciones();
   const put=(id,[x,y])=>{const h=$(id);h.style.transform=`translate(${x}px,${y}px)`;};
   put('h-mazo',L.mazoPos());$('h-mazo').classList.toggle('vuelta',!G.S.mazo.length&&G.S.desc.length>0);
@@ -534,8 +603,9 @@ function render(sinAnim){
     if(sinAnim)requestAnimationFrame(()=>{e.style.transition='';});}
   hud();barra();
 }
-function hud(){if(!G)return;const S=G.S;$('hud').innerHTML=`<span>${G.fecha?'<span class="dia">Del día</span>':''}${G.robo===3?'De a 3':'De a 1'} · <b>${fmt(S.puntos)}</b> puntos · <b>${S.movidas}</b> movidas</span><b id="reloj">${reloj(G.t)}</b>`;}
+function hud(){if(ARANA_ON){aranaHud();return;}if(!G)return;const S=G.S;$('hud').innerHTML=`<span>${G.fecha?'<span class="dia">Del día</span>':''}${G.robo===3?'De a 3':'De a 1'} · <b>${fmt(S.puntos)}</b> puntos · <b>${S.movidas}</b> movidas</span><b id="reloj">${reloj(G.t)}</b>`;}
 function barra(){
+  if(ARANA_ON){aranaBarra();return;}
   const fin=G&&!G.hecho&&todoArriba(G.S)&&!gano(G.S);
   $('barra').innerHTML=`<button id="b-undo" ${G&&G.undo.length&&!G.hecho?'':'disabled'}><i>↶</i>Deshacer</button><button id="b-pista" ${G&&!G.hecho?'':'disabled'}><i>💡</i>Pista</button>
     ${fin?'<button id="b-fin" class="fin"><i>✨</i>Terminar</button>':'<button id="b-new"><i>🂠</i>Repartir</button>'}`;
@@ -657,13 +727,145 @@ function ganar(){try{window.BLQ_FIN&&BLQ_FIN.pend();}catch(_){}   /* v96: fin de
   if(G.fecha)delDiaEnviar(G.fecha,Math.round(ms/1000)+20*(G.pistas||0),{mov:S.movidas});
 }
 
+/* ───────── v117 · Araña: la mesa ─────────
+   Otro solitario dentro de SolitARio (motor: ARANA, arriba). Tiene su propia mesa (#mesaA), su partida guardada aparte
+   ('solitario-arana-v1': la del solitario clásico no se toca) y sus récords ('solitario-arana-records-v1').
+   Los repartos salen de un banco de semillas que un jugador automático logró ganar (proto/v117/arana_banco.js): tienen solución. */
+const ASAVE='solitario-arana-v1',ARECS='solitario-arana-records-v1';
+let GA=null,LA=null,ARANA_ON=false,ADRAG=null,APISTA_T=[];const EA=[];
+let ACFG={np:ls.get('solitario-arana-palos')==='2'?2:1};
+function aranaGuardar(){if(GA)ls.set(ASAVE,JSON.stringify(GA));}
+function aranaSemilla(np){const B=(window.ARANA_BANCO||{})[np]||[];return B.length?B[Math.floor(Math.random()*B.length)]:Math.floor(Math.random()*2**31);}
+function aranaEntrar(){ARANA_ON=true;ls.set('solitario-juego','arana');clearInterval(AUTO_T);hideOver();$('mesa').hidden=true;$('mesaA').hidden=false;aranaCartas();ULT=Date.now();aranaRender(true);}
+function aranaSalir(){ARANA_ON=false;ls.set('solitario-juego','clasico');aranaGuardar();$('mesaA').hidden=true;$('mesa').hidden=false;hideOver();ULT=Date.now();if(!G)nuevo();else{crearCartas();render(true);}}
+function aranaAbrir(){const a=GA||ls.json(ASAVE,null);
+  if(a&&a.v===1&&a.S&&Array.isArray(a.S.tab)&&a.S.tab.length===10&&!a.hecho){GA=a;GA.undo=GA.undo||[];aranaEntrar();if(GA.S.movidas>0)try{toast(`Seguís la Araña donde la dejaste · ${reloj(GA.t)}`);}catch(_){}return;}
+  aranaNuevo();}
+function aranaNuevo(op={}){const np=op.np===2||op.np===1?op.np:ACFG.np;ACFG.np=np;ls.set('solitario-arana-palos',String(np));
+  if(GA&&!GA.hecho&&GA.S.movidas>0)ls.set('solitario-arana-racha','0');
+  const seed=op.seed??aranaSemilla(np);
+  GA={v:1,np,seed,S:ARANA.repartir(seed,np),t:0,undo:[],hecho:false,pistas:0,usoDeshacer:false,id:'a'+np+':'+seed};
+  aranaGuardar();aranaEntrar();}
+function aranaCartas(){const mesa=$('mesaA');
+  if(!EA.length){mesa.innerHTML='<div class="hueco mazo" id="h-amazo"></div><span class="ah-n" id="h-an"></span>'+[0,1,2,3,4,5,6,7,8,9].map(i=>`<div class="hueco" id="h-a${i}"></div>`).join('');
+    for(let c=0;c<104;c++){const d=document.createElement('div');d.className='carta';d.dataset.a=c;mesa.appendChild(d);EA[c]=d;}}
+  const np=GA?GA.np:1;if(mesa.dataset.np===String(np))return;mesa.dataset.np=String(np);
+  for(let c=0;c<104;c++){const p=ARANA.palo(c,np),n=ARANA.num(c),r=NUMS[n-1],sg=p===1?'♥':'♠';EA[c].classList.toggle('r',p===1);
+    EA[c].innerHTML=`<div class="cara"><span class="esq">${r}<i>${sg}</i></span><span class="med${n>10?' fig':''}">${n>10?`<span>${r}</span>`:sg}</span></div><div class="dorso"></div>`;EA[c].setAttribute('aria-label',`${r}${sg}`);}}
+function aranaMedidas(){const m=$('mesaA'),W=m.clientWidth,H=m.clientHeight,land=matchMedia('(orientation:landscape) and (max-height:560px)').matches,pad=6;
+  let cw,gap,x0,y0=pad,y1,tabX,mazoPos,salPos;
+  if(!land){gap=Math.max(2,Math.round(W*.007));cw=Math.floor((W-2*pad-9*gap)/10);cw=Math.max(26,Math.min(cw,96,Math.floor((H-2*pad)/(1.42*3.6))));
+    const ch=Math.round(cw*1.42);x0=Math.round((W-(10*cw+9*gap))/2);tabX=i=>x0+i*(cw+gap);y1=y0+ch+Math.max(8,gap*3);
+    mazoPos=g=>[x0+g*Math.max(3,cw*.16),y0];salPos=r=>[tabX(9)-r*Math.max(8,cw*.42),y0];}
+  else{const usable=W-100;gap=Math.max(2,Math.round(usable*.006));cw=Math.floor((usable-2*pad-10*gap)/11);cw=Math.max(26,Math.min(cw,84,Math.floor((H-2*pad)/(1.42*2.2))));
+    const ch=Math.round(cw*1.42);x0=Math.round((usable-(11*cw+10*gap))/2);tabX=i=>x0+(i+1)*(cw+gap);y1=y0;
+    mazoPos=g=>[x0,y0+g*Math.max(3,ch*.08)];salPos=r=>[x0,y0+ch*1.55+r*Math.max(5,ch*.11)];}
+  const ch=Math.round(cw*1.42);m.style.setProperty('--cw',cw+'px');m.style.setProperty('--ch',ch+'px');
+  return {W,H,cw,ch,gap,pad,y0,y1,land,tabX,mazoPos,salPos};}
+function aranaPasos(i){const S=GA.S,col=S.tab[i],nd=S.abajo[i],nu=col.length-nd;let fd=LA.ch*.14,fu=LA.ch*.34;
+  const disp=LA.H-LA.pad-LA.y1-LA.ch;if(nd*fd+(nu-1)*fu>disp){fu=Math.max(LA.ch*.2,(disp-nd*fd)/Math.max(1,nu-1));if(nd*fd+(nu-1)*fu>disp){fd=LA.ch*.07;fu=Math.max(LA.ch*.16,(disp-nd*fd)/Math.max(1,nu-1));}}
+  return {fd,fu};}
+function aranaPos(){const S=GA.S,P=new Array(104);let z=1;
+  S.mazo.forEach((c,k)=>{const [x,y]=LA.mazoPos(Math.floor(k/10));P[c]=[x,y,z++,true];});
+  (S.sal||[]).forEach((run,r)=>{const [x,y]=LA.salPos(r);run.forEach(c=>{P[c]=[x,y,z++,false];});});
+  for(let i=0;i<10;i++){const col=S.tab[i],{fd,fu}=aranaPasos(i);let y=LA.y1;col.forEach((c,k)=>{P[c]=[LA.tabX(i),y,200+k,k<S.abajo[i]];y+=k<S.abajo[i]?fd:fu;});}
+  for(let c=0;c<104;c++)if(!P[c])P[c]=[LA.mazoPos(0)[0],LA.mazoPos(0)[1],0,true];
+  return P;}
+function aranaRender(sinAnim){if(!GA||!EA.length)return;if(APISTA_T.length)aranaLimpiar();aranaCartas();LA=aranaMedidas();const P=aranaPos(),S=GA.S;
+  const put=(id,[x,y])=>{$(id).style.transform=`translate(${x}px,${y}px)`;};
+  put('h-amazo',LA.mazoPos(0));$('h-amazo').textContent=S.mazo.length?'':'—';
+  const hn=$('h-an'),nr=Math.floor(S.mazo.length/10);hn.textContent=LA.land?'':(nr?`${nr} ${nr===1?'reparto':'repartos'}`:'');
+  if(!LA.land)hn.style.transform=`translate(${LA.mazoPos(0)[0]+LA.cw*1.9}px,${LA.y0+LA.ch*.36}px)`;
+  for(let i=0;i<10;i++)put('h-a'+i,[LA.tabX(i),LA.y1]);
+  const rmS=RM&&(()=>{try{return localStorage.getItem('bloques-anim-cartas')!=='completa';}catch(_){return true;}})();
+  for(let c=0;c<104;c++){const e=EA[c],[x,y,z,boca]=P[c];if(sinAnim)e.style.transition='none';else if(rmS)e.style.transition='transform .11s ease-out';
+    const era=e.classList.contains('boca');e.style.transform=`translate(${x}px,${y}px)`;e.style.zIndex=z;e.classList.toggle('boca',boca);e.classList.remove('arr','luz','meta');
+    if(era&&!boca&&!sinAnim&&!RM){e.classList.remove('dar');void e.offsetWidth;e.classList.add('dar');setTimeout(()=>e.classList.remove('dar'),340);}
+    if(sinAnim)requestAnimationFrame(()=>{e.style.transition='';});}
+  aranaHud();aranaBarra();}
+function aranaHud(){if(!GA)return;const S=GA.S;$('hud').innerHTML=`<span><span class="dia">Araña</span>${GA.np===2?'2 palos':'1 palo'} · <b>${fmt(S.puntos)}</b> puntos · <b>${S.hechas.length}</b>/8 corridas</span><b id="reloj">${reloj(GA.t)}</b>`;}
+function aranaBarra(){const S=GA&&GA.S,nr=S?Math.floor(S.mazo.length/10):0,vivo=GA&&!GA.hecho;
+  $('barra').innerHTML=`<button id="b-undo" ${vivo&&GA.undo.length?'':'disabled'}><i>↶</i>Deshacer</button><button id="b-pista" ${vivo?'':'disabled'}><i>💡</i>Pista</button>
+    <button id="b-rep" ${vivo&&nr?'':'disabled'}><i>🂠</i>Repartir${nr?' ('+nr+')':''}</button><button id="b-new"><i>＋</i>Nueva</button>`;
+  $('b-undo').onclick=aranaDeshacer;$('b-pista').onclick=aranaPista;$('b-rep').onclick=()=>aranaJugar({t:'repartir'});$('b-new').onclick=aranaOpenNew;}
+function aranaJugar(m,quieto){if(!GA||GA.hecho)return false;const antes=JSON.stringify(GA.S),T=ARANA.copiar(GA.S),r=ARANA.aplicar(T,m);
+  if(typeof r==='string'){if(m.t==='repartir'){toast(esc(r));sfx('mal');}return false;}if(!r||!r.ok)return false;
+  GA.undo.push(antes);if(GA.undo.length>80)GA.undo.shift();GA.S=T;if(!quieto)sfx(r.hechas?'palo':'carta');
+  aranaGuardar();aranaRender();
+  if(r.hechas&&!ARANA.gano(T))toast(`✨ ¡Corrida completa! Van ${T.hechas.length} de 8.`);
+  if(ARANA.gano(T))setTimeout(aranaGanar,RM?0:400);
+  return true;}
+function aranaDeshacer(){if(!GA||GA.hecho||!GA.undo.length)return;const mov=GA.S.movidas;GA.S=JSON.parse(GA.undo.pop());GA.S.movidas=mov;GA.usoDeshacer=true;sfx('carta');aranaGuardar();aranaRender();}
+function aranaDonde(c){const S=GA.S;if(S.mazo.includes(c))return {de:'m'};for(let i=0;i<10;i++){const k=S.tab[i].indexOf(c);if(k>=0)return {de:'t',i,k};}return null;}
+function aranaNo(c,txt){const e=EA[c];if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');setTimeout(()=>e.classList.remove('no'),320);}sfx('mal');if(txt)toast(txt);}
+function aranaTocar(c){const w=aranaDonde(c);if(!w||!GA||GA.hecho)return;
+  if(w.de==='m'){aranaJugar({t:'repartir'});return;}
+  if(w.k<GA.S.abajo[w.i])return;
+  if(!ARANA.corrida(GA.S,w.i,w.k)){aranaNo(c,'Sólo se mueven juntas las cartas del mismo palo que están en orden.');return;}
+  const m=ARANA.mejorPara(GA.S,w.i,w.k);if(!m||ARANA.valor(GA.S,m)<=-900||!aranaJugar(m))aranaNo(c);}
+function aranaLimpiar(){APISTA_T.forEach(clearTimeout);APISTA_T=[];document.querySelectorAll('#mesaA .luz,#mesaA .meta').forEach(e=>e.classList.remove('luz','meta'));}
+function aranaPista(){if(!GA||GA.hecho)return;aranaLimpiar();const m=ARANA.pista(GA.S);
+  if(!m){toast('No hay más jugadas útiles: probá deshacer o empezar otra.');sfx('pista');return;}
+  GA.pistas=(GA.pistas||0)+1;aranaGuardar();sfx('pista');
+  if(m.t==='repartir'){$('h-amazo').classList.add('luz');const c=GA.S.mazo[GA.S.mazo.length-1];if(c!=null)EA[c].classList.add('luz');toast('Tocá el mazo para repartir una carta en cada columna.');}
+  else{GA.S.tab[m.i].slice(m.k).forEach(c=>EA[c].classList.add('luz'));const d=GA.S.tab[m.j];(d.length?EA[d[d.length-1]]:$('h-a'+m.j)).classList.add('meta');}
+  APISTA_T.push(setTimeout(aranaLimpiar,1900));}
+$('mesaA').addEventListener('pointerdown',e=>{if(!GA||GA.hecho||e.button>0)return;
+  if(e.target.closest('#h-amazo')){aranaJugar({t:'repartir'});return;}
+  const el=e.target.closest('.carta');if(!el)return;const c=Number(el.dataset.a),w=aranaDonde(c);if(!w)return;
+  if(w.de==='m'){aranaJugar({t:'repartir'});return;}
+  if(w.k<GA.S.abajo[w.i])return;
+  const ok=ARANA.corrida(GA.S,w.i,w.k),cs=ok?GA.S.tab[w.i].slice(w.k):[c];
+  const base=cs.map(x=>{const m=/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(EA[x].style.transform)||[0,0,0];return [Number(m[1]),Number(m[2])];});
+  ADRAG={c,cs,w,ok,x0:e.clientX,y0:e.clientY,base,moved:false,id:e.pointerId};try{$('mesaA').setPointerCapture(e.pointerId);}catch(_){}});
+$('mesaA').addEventListener('pointermove',e=>{if(!ADRAG||e.pointerId!==ADRAG.id||!ADRAG.ok)return;const dx=e.clientX-ADRAG.x0,dy=e.clientY-ADRAG.y0;
+  if(!ADRAG.moved&&Math.hypot(dx,dy)<7)return;ADRAG.moved=true;
+  ADRAG.cs.forEach((c,k)=>{const e2=EA[c];e2.classList.add('arr');e2.style.zIndex=900+k;e2.style.transform=`translate(${ADRAG.base[k][0]+dx}px,${ADRAG.base[k][1]+dy}px)`;});});
+$('mesaA').addEventListener('pointerup',e=>{if(!ADRAG||e.pointerId!==ADRAG.id)return;const D=ADRAG;ADRAG=null;
+  if(!D.moved){aranaTocar(D.c);return;}
+  const cx=D.base[0][0]+(e.clientX-D.x0)+LA.cw/2;let bj=-1,bd=1e9;for(let j=0;j<10;j++){const d=Math.abs(cx-(LA.tabX(j)+LA.cw/2));if(d<bd){bd=d;bj=j;}}
+  if(bj>=0&&bd<LA.cw*.95&&bj!==D.w.i&&aranaJugar({t:'mover',i:D.w.i,k:D.w.k,j:bj}))return;
+  aranaRender();});
+$('mesaA').addEventListener('pointercancel',()=>{if(ADRAG){ADRAG=null;aranaRender();}});
+function aranaGanar(){try{window.BLQ_FIN&&BLQ_FIN.pend();}catch(_){}
+  if(!GA||GA.hecho)return;GA.hecho=true;aranaGuardar();aranaBarra();sfx('gano');confeti();
+  const ms=GA.t,S=GA.S,limpio=!GA.pistas,k=String(GA.np),R=ls.json(ARECS,{}),r=R[k]||{},recT=!r.t||ms<r.t,recP=!r.p||S.puntos>r.p;
+  if(recT||recP){R[k]={t:recT?ms:r.t,p:recP?S.puntos:r.p};ls.set(ARECS,JSON.stringify(R));}
+  const racha=Number(ls.get('solitario-arana-racha')||0)+1;ls.set('solitario-arana-racha',String(racha));
+  const xp=(GA.np===2?70:45)+(limpio?5:0),pr=premiosSolo('a'+GA.id,xp,{res:'gana',ok:true,extra:{dificultad:GA.np===2?'dificil':'normal',arana:1}});
+  over(`<div class="ic">🕷️</div><h3>¡Ganaste la Araña!</h3><p>${GA.np===2?'Dos palos':'Un palo'}${limpio?' · sin pistas':` · ${GA.pistas} ${GA.pistas===1?'pista':'pistas'}`}</p>
+    <div class="stats"><div class="${recT?'rec':''}"><b>${reloj(ms)}</b><small>${recT?'¡Récord!':'Tiempo'}</small></div><div class="${recP?'rec':''}"><b>${fmt(S.puntos)}</b><small>${recP?'¡Récord!':'Puntos'}</small></div><div><b>${S.movidas}</b><small>movidas</small></div></div>
+    ${racha>1?`<p class="cap">🔥 ${racha} Arañas ganadas seguidas</p>`:''}${premiosHtml(pr)}
+    <button class="btn go" id="f-otra">Otra Araña</button>
+    <div class="row"><button class="btn" id="f-op">Cambiar</button>${window.CHAT&&acct()?'<button class="btn" id="f-share">💬 Compartir</button>':''}</div>
+    <a class="btn" href="./#juegos">Menú de juegos</a>`);
+  $('f-otra').onclick=()=>aranaNuevo();$('f-op').onclick=()=>{hideOver();aranaOpenNew();};
+  if($('f-share'))$('f-share').onclick=()=>CHAT.share({j:'solitario',t:`SolitARio · Araña de ${GA.np===2?'2 palos':'1 palo'}`,d:`Gané en ${reloj(ms)} con ${fmt(S.puntos)} puntos`,r:''});}
+function aranaOpenNew(){const sigue=GA&&!GA.hecho&&GA.S.movidas>0;
+  sheet('Araña',`<h4>Cuántos palos</h4><div class="seg"><button class="btn tall${ACFG.np===1?' on':''}" data-anp="1">1 palo<small>para empezar</small></button><button class="btn tall${ACFG.np===2?' on':''}" data-anp="2">2 palos<small>bastante más difícil</small></button></div>
+    <p class="note">Todos los repartos tienen solución.${sigue?' La partida de ahora se abandona.':''}</p>
+    <button class="btn go" id="an-go">Repartir</button><button class="btn" id="an-ayuda">❓ Cómo se juega la Araña</button><button class="btn" id="an-clasico">🂠 Volver al solitario clásico</button>`);
+  document.querySelectorAll('#sheet [data-anp]').forEach(b=>b.onclick=()=>{ACFG.np=Number(b.dataset.anp);ls.set('solitario-arana-palos',String(ACFG.np));aranaOpenNew();});
+  $('an-go').onclick=()=>{$('modal').hidden=true;aranaNuevo();};$('an-ayuda').onclick=aranaHelp;$('an-clasico').onclick=()=>{$('modal').hidden=true;aranaSalir();};}
+function aranaHelp(){
+  sheet('Cómo se juega la Araña',`<p>Hay que armar <b>8 corridas del rey al as, cada una de un mismo palo</b>. Cuando una queda completa, sale sola de la mesa.</p>
+    <h4>En la mesa</h4><ul><li>Se baja <b>de mayor a menor</b>: un 6 sobre un 7, sin importar el palo.</li>
+    <li>Pero sólo se mueven <b>juntas</b> las cartas que están en orden y son <b>del mismo palo</b>.</li><li>En una columna vacía va cualquier carta.</li><li>Cuando se libera una carta boca abajo, se da vuelta sola.</li></ul>
+    <h4>El mazo</h4><p>Tocalo (o «Repartir») y cae una carta en cada columna. Hay 5 repartos. Para repartir no puede haber columnas vacías.</p>
+    <h4>Consejos</h4><p>Juntá del mismo palo siempre que puedas, destapá las cartas boca abajo y cuidá las columnas vacías: son las que te dejan reordenar.</p>
+    <p class="note">Puntos: arrancás con 500, cada movida resta 1 y cada corrida suma 100. Con 2 palos se juega con picas y corazones.</p>
+    <button class="btn go" id="h-ok">Entendido</button>`);$('h-ok').onclick=closeSheet;}
+
 /* ───────── Reloj ───────── */
-setInterval(()=>{const now=Date.now(),dt=Math.min(5000,now-ULT);ULT=now;if(!G||G.hecho||tapado()||!G.S.movidas)return;G.t+=dt;const r=$('reloj');if(r)r.textContent=reloj(G.t);if(Math.floor(G.t/5000)!==Math.floor((G.t-dt)/5000))guardar();},1000);
-document.addEventListener('visibilitychange',()=>{ULT=Date.now();if(document.hidden)guardar();});
+setInterval(()=>{const now=Date.now(),dt=Math.min(5000,now-ULT);ULT=now;
+  if(ARANA_ON){if(!GA||GA.hecho||tapado()||!GA.S.movidas)return;GA.t+=dt;const r=$('reloj');if(r)r.textContent=reloj(GA.t);if(Math.floor(GA.t/5000)!==Math.floor((GA.t-dt)/5000))aranaGuardar();return;}
+  if(!G||G.hecho||tapado()||!G.S.movidas)return;G.t+=dt;const r=$('reloj');if(r)r.textContent=reloj(G.t);if(Math.floor(G.t/5000)!==Math.floor((G.t-dt)/5000))guardar();},1000);
+document.addEventListener('visibilitychange',()=>{ULT=Date.now();if(document.hidden){guardar();if(ARANA_ON)aranaGuardar();}});
 
 /* ───────── Hojas y menú ───────── */
 /* v92 · Configuración nueva (BLQ_UI.config): cómo se roba arriba, los repartos plegados y «Repartir» fijo abajo. */
 function openNew(){
+  if(ARANA_ON){aranaOpenNew();return;}
   if(!window.BLQ_UI||!BLQ_UI.config){openNew0();return;}
   const hoy=fechaSol(),hecho=()=>ls.json(DIAS,{})[hoy],sigue=()=>G&&!G.hecho&&G.S.movidas>0;
   BLQ_UI.config({juego:'solitario',titulo:'Partida nueva',hojaJuego:true,
@@ -674,7 +876,8 @@ function openNew(){
         {id:'sol',etiqueta:'Repartos',tipo:'seg',dato:'sol',valor:()=>CFG.conSol?1:0,opciones:[{v:1,t:'Con solución',sub:'siempre se puede ganar'},{v:0,t:'Al azar',sub:'como un mazo de verdad'}],alCambiar:v=>{CFG.conSol=v===1;ls.set('solitario-consol',CFG.conSol?'1':'0');}},
         {id:'niv',etiqueta:'Dificultad',tipo:'seg',dato:'niv',visible:()=>CFG.conSol,valor:()=>CFG.nivel,opciones:NIVELES_SOL.map(n=>({v:n,t:NIVELN_SOL[n],sub:{tranqui:'sale de corrido',normal:'hay que pensar',desafio:'para planear'}[n]})),alCambiar:v=>{CFG.nivel=v;ls.set('solitario-nivel',v);}}]}],
     jugar:{texto:'Repartir',id:'n-go',fn:()=>{$('modal').hidden=true;nuevo();}},
-    otros:[{texto:'Partida del día',icono:'📅',id:'n-dia',sub:()=>{const h=hecho();return h?`ya la ganaste en ${reloj(h.t)}`:'la misma para todos · 🚩 1 legua';},fn:()=>{$('modal').hidden=true;nuevo({fecha:hoy});}}]});
+    otros:[{texto:'Araña',icono:'🕷️',id:'n-arana',sub:()=>{const a=ls.json(ASAVE,null);return a&&!a.hecho&&a.S&&a.S.movidas>0?'seguir la que dejaste':'otro solitario: 10 columnas y dos mazos';},fn:()=>{$('modal').hidden=true;aranaAbrir();}},
+      {texto:'Partida del día',icono:'📅',id:'n-dia',sub:()=>{const h=hecho();return h?`ya la ganaste en ${reloj(h.t)}`:'la misma para todos · 🚩 1 legua';},fn:()=>{$('modal').hidden=true;nuevo({fecha:hoy});}}]});
 }
 function openNew0(){
   const hoy=fechaSol(),D=ls.json(DIAS,{}),hecho=D[hoy],sigue=G&&!G.hecho&&G.S.movidas>0;
@@ -684,7 +887,8 @@ function openNew0(){
     ${CFG.conSol?`<h4>Dificultad</h4><div class="seg">${NIVELES_SOL.map(n=>`<button class="btn tall${CFG.nivel===n?' on':''}" data-niv="${n}">${NIVELN_SOL[n]}<small>${{tranqui:'sale de corrido',normal:'hay que pensar',desafio:'para planear'}[n]}</small></button>`).join('')}</div>`:''}`;
       return window.MASREGLAS?MASREGLAS.html('solitario',CFG.conSol?['Con solución',NIVELN_SOL[CFG.nivel]]:['Al azar'],c):c;})()}
     ${sigue?'<p class="note">La partida de ahora se abandona (y se corta la racha).</p>':''}
-    <button class="btn go" id="n-go">Repartir</button>`);
+    <button class="btn go" id="n-go">Repartir</button><button class="btn" id="n-arana">🕷️ Araña <small>otro solitario</small></button>`);
+  $('n-arana').onclick=()=>{$('modal').hidden=true;aranaAbrir();};
   document.querySelectorAll('#sheet [data-robo]').forEach(b=>b.onclick=()=>{CFG.robo=Number(b.dataset.robo);ls.set('solitario-robo',String(CFG.robo));openNew();});
   document.querySelectorAll('#sheet [data-sol]').forEach(b=>b.onclick=()=>{CFG.conSol=b.dataset.sol==='1';ls.set('solitario-consol',CFG.conSol?'1':'0');openNew();});
   document.querySelectorAll('#sheet [data-niv]').forEach(b=>b.onclick=()=>{CFG.nivel=b.dataset.niv;ls.set('solitario-nivel',CFG.nivel);openNew();});
@@ -692,8 +896,10 @@ function openNew0(){
 }
 function alCerrarHoja(){if(!G)nuevo();}
 function openRecs(){const R=ls.json(RECS,{}),D=ls.json(DIAS,{}),n=Object.keys(D).length,row=k=>{const r=R[k]||{};return `<div><span>De a ${k}</span><b>${r.t?reloj(r.t):'—'} · ${r.p?fmt(r.p)+' pts':'—'}</b></div>`;};
-  sheet('Tus récords',`<div class="recs">${row('1')}${row('3')}</div><p class="note">${n?`Ganaste ${n} ${n===1?'partida del día':'partidas del día'}.`:'Todavía no ganaste ninguna partida del día.'} Racha actual: ${Number(ls.get('solitario-racha')||0)}.</p>`);}
+  const RA=ls.json(ARECS,{}),rowA=k=>{const r=RA[k]||{};return `<div><span>Araña · ${k==='1'?'1 palo':'2 palos'}</span><b>${r.t?reloj(r.t):'—'} · ${r.p?fmt(r.p)+' pts':'—'}</b></div>`;};
+  sheet('Tus récords',`<div class="recs">${row('1')}${row('3')}${rowA('1')}${rowA('2')}</div><p class="note">${n?`Ganaste ${n} ${n===1?'partida del día':'partidas del día'}.`:'Todavía no ganaste ninguna partida del día.'} Racha actual: ${Number(ls.get('solitario-racha')||0)}.</p>`);}
 function openHelp(){
+  if(ARANA_ON){aranaHelp();return;}
   sheet('Cómo se juega',`<p>El objetivo es llevar <b>todas las cartas a las 4 pilas de arriba</b>, una por palo, del as al rey.</p>
     <h4>En la mesa</h4><ul><li>En las 7 columnas se baja <b>de mayor a menor, alternando rojo y negro</b> (un 6 rojo arriba de un 7 negro).</li>
     <li>Podés mover varias cartas juntas si ya están en orden.</li><li>En una columna vacía sólo va un <b>rey</b>.</li><li>Cuando se libera una carta boca abajo, se da vuelta sola.</li></ul>
@@ -703,19 +909,20 @@ function openHelp(){
     <button class="btn go" id="h-ok">Entendido</button>`);$('h-ok').onclick=closeSheet;}
 function openMenu(){
   openSide(`<div class="side-head"><h2>Menú</h2><button class="side-x" id="m-x" aria-label="Cerrar">✕</button></div>${nivelHtml()}<div class="menu-list">
-    <button id="m-new">🂠 Partida nueva</button><button id="m-dia">📅 Partida del día</button><button id="m-recs">⏱️ Tus récords</button>
+    <button id="m-new">🂠 Partida nueva</button><button id="m-juego">${ARANA_ON?'🂠 Solitario clásico':'🕷️ Araña'}</button><button id="m-dia">📅 Partida del día</button><button id="m-recs">⏱️ Tus récords</button>
     <button id="m-help">❓ Cómo se juega</button><button id="m-snd">${SND?'🔊 Sonido: prendido':'🔇 Sonido: apagado'}</button><button id="m-share">📲 Pasar el juego</button>
     <a id="m-salir" href="./#juegos">🚪 Salir de la partida</a>
     ${menuPie()}</div><p class="note" style="margin-top:auto;text-align:center">SolitARio · versión 90</p>`);
   const go=f=>()=>{$('side').hidden=true;f();};
-  $('m-x').onclick=closeSide;$('m-new').onclick=go(openNew);$('m-dia').onclick=go(()=>nuevo({fecha:fechaSol()}));$('m-recs').onclick=go(openRecs);$('m-help').onclick=go(openHelp);$('m-share').onclick=go(shareGame);
+  $('m-x').onclick=closeSide;$('m-new').onclick=go(openNew);$('m-juego').onclick=go(()=>{if(ARANA_ON)aranaSalir();else aranaAbrir();});$('m-dia').onclick=go(()=>{if(ARANA_ON)aranaSalir();nuevo({fecha:fechaSol()});});$('m-recs').onclick=go(openRecs);$('m-help').onclick=go(openHelp);$('m-share').onclick=go(shareGame);
   $('m-snd').onclick=()=>{SND=!SND;ls.set('solitario-sonido',SND?'1':'0');openMenu();};
   cablearPie(openMenu);
 }
 $('btn-menu').onclick=openMenu;
-document.addEventListener('keydown',e=>{if(!G||G.hecho||!$('modal').hidden||!$('side').hidden||!$('over').hidden)return;
+document.addEventListener('keydown',e=>{if(ARANA_ON){if(!GA||GA.hecho||!$('modal').hidden||!$('side').hidden||!$('over').hidden)return;if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){aranaDeshacer();e.preventDefault();}else if(e.key===' '){aranaJugar({t:'repartir'});e.preventDefault();}else if(e.key==='h'||e.key==='H')aranaPista();return;}
+  if(!G||G.hecho||!$('modal').hidden||!$('side').hidden||!$('over').hidden)return;
   if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){deshacer();e.preventDefault();}else if(e.key===' '){robar();e.preventDefault();}else if(e.key==='h'||e.key==='H')mostrarPista();});
-function acomodar(){if(G&&EL.length)render(true);}
+function acomodar(){if(ARANA_ON){if(GA&&EA.length)aranaRender(true);return;}if(G&&EL.length)render(true);}
 
 // v63: si de tu cuenta llega una partida más nueva (la venías jugando en otro dispositivo), se sigue ésa.
 window.addEventListener('bloques-sync',e=>{if(G&&G.cruce)return;const k=(e.detail&&e.detail.claves)||[];if(k.includes(DSAVE)&&G&&G.fecha&&!G.hecho){const d=diaEnCurso(G.fecha);if(d&&d.id===G.id&&(d.t||0)>(G.t||0)){G=d;G.undo=G.undo||[];crearCartas();render(true);try{toast('Seguís la partida del día que venías jugando en tu otro dispositivo.');}catch(_){}return;}}
@@ -727,13 +934,16 @@ window.addEventListener('bloques-sync',e=>{if(G&&G.cruce)return;const k=(e.detai
 /* v96 · Desafío con link (sale del botón «Compartir» del cartel de fin). No guarda nada nuevo fuera de la propia partida. */
 function retoLeer(){const m=/^#reto=([13])\.(\d+)\.(\d+)\.?(.*)$/.exec(location.hash);if(!m)return null;let n='';try{n=decodeURIComponent(m[4]||'');}catch(_){}return {robo:Number(m[1]),seed:Number(m[2]),t:Number(m[3]),n:n.slice(0,24)};}
 function retoEmpezar(r){nuevo({robo:r.robo,seed:r.seed,conSol:true});if(G&&!G.fecha){G.reto={n:r.n,t:r.t};guardar();}try{toast(`🏁 Desafío${r.n?' de '+esc(r.n):''}: ganalo en menos de ${reloj(r.t)}`);}catch(_){}}
-window.BLQ_FIN_RETO=()=>{if(!G||!G.hecho||G.cruce)return null;if(G.fecha)return {hash:'#dia',titulo:'¿Me ganás?',sub:'Tocá el link y jugá la partida de hoy'};if(G.seed==null)return null;
+window.BLQ_FIN_RETO=()=>{if(ARANA_ON){if(!GA||!GA.hecho)return null;let u='';try{u=(JSON.parse(localStorage.getItem('bloques-acct-v1')||'null')||{}).usuario||'';}catch(_){}
+    return {hash:`#arana=${GA.np}.${GA.seed}.${Math.round(GA.t)}.${encodeURIComponent(u)}`,titulo:'¿Me ganás?',sub:'Tocá el link y jugá la misma Araña'};}
+  if(!G||!G.hecho||G.cruce)return null;if(G.fecha)return {hash:'#dia',titulo:'¿Me ganás?',sub:'Tocá el link y jugá la partida de hoy'};if(G.seed==null)return null;
   let u='';try{u=(JSON.parse(localStorage.getItem('bloques-acct-v1')||'null')||{}).usuario||'';}catch(_){}
   return {hash:`#reto=${G.robo===3?3:1}.${G.seed}.${Math.round(G.t)}.${encodeURIComponent(u)}`,titulo:'¿Me ganás?',sub:'Tocá el link y jugá el mismo reparto'};};
-window.BLQ_FIN_RETO_TXT=()=>{const r=G&&G.hecho&&G.reto;if(!r)return '';const q=r.n?esc(r.n):'quien te desafió';
+window.BLQ_FIN_RETO_TXT=()=>{if(ARANA_ON){const r=GA&&GA.hecho&&GA.reto;if(!r)return '';const q=r.n?esc(r.n):'quien te desafió';return (GA.t<r.t?`🏁 ¡Le ganaste a ${q}!`:`🏁 Esta vez ganó ${q}`)+`<small>Tu tiempo: ${reloj(GA.t)} · el suyo: ${reloj(r.t)}</small>`;}
+  const r=G&&G.hecho&&G.reto;if(!r)return '';const q=r.n?esc(r.n):'quien te desafió';
   return (G.t<r.t?`🏁 ¡Le ganaste a ${q}!`:`🏁 Esta vez ganó ${q}`)+`<small>Tu tiempo: ${reloj(G.t)} · el suyo: ${reloj(r.t)}</small>`;};
 (function start(){
-  iniciarComun(()=>!!(G&&!G.hecho&&G.S.movidas>0));
+  iniciarComun(()=>ARANA_ON?!!(GA&&!GA.hecho&&GA.S.movidas>0):!!(G&&!G.hecho&&G.S.movidas>0));
   const s=ls.json(SAVE,null);
   if(CRUCE)nuevoCruce();
   else if(s&&s.v===1&&s.S&&Array.isArray(s.S.tab)){G=s;G.undo=G.undo||[];crearCartas();render(true);
@@ -742,10 +952,18 @@ window.BLQ_FIN_RETO_TXT=()=>{const r=G&&G.hecho&&G.reto;if(!r)return '';const q=
   if(!CRUCE&&/^#dia/.test(location.hash))nuevo({fecha:fechaSol()});
   // v96 · «superá mi puntaje»: #reto=robo.reparto.tiempo.nombre abre el mismo reparto y al terminar compara los tiempos
   {const r=!CRUCE&&retoLeer();if(r){if(G&&!G.hecho&&G.S&&G.S.movidas>3&&!G.fecha){setTimeout(()=>{over(`<div class="ic">🏁</div><h3>Desafío${r.n?' de '+esc(r.n):''}</h3><p>Te pasaron un solitario ganado en ${reloj(r.t)}. Tenés una partida empezada.</p><button class="btn go" id="rt-si">Jugar el desafío</button><button class="btn" id="rt-no">Seguir mi partida</button>`);$('rt-si').onclick=()=>{hideOver();retoEmpezar(r);};$('rt-no').onclick=hideOver;},300);}else retoEmpezar(r);}}
+  {const m=!CRUCE&&/^#arana=([12])\.(\d+)\.(\d+)\.?(.*)$/.exec(location.hash);let n='';if(m){try{n=decodeURIComponent(m[4]||'');}catch(_){}
+      aranaNuevo({np:Number(m[1]),seed:Number(m[2])});GA.reto={n:n.slice(0,24),t:Number(m[3])||0};aranaGuardar();try{toast(`🏁 Desafío${n?' de '+esc(n.slice(0,24)):''}: ganá la misma Araña en menos de ${reloj(GA.reto.t)}`,3200);}catch(_){}}
+    else if(!CRUCE&&!location.hash&&ls.get('solitario-juego')==='arana'){const a=ls.json(ASAVE,null);if(a&&a.v===1&&a.S&&Array.isArray(a.S.tab)&&a.S.tab.length===10&&!a.hecho){GA=a;GA.undo=GA.undo||[];aranaEntrar();}}}
   if(location.hash){try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}}
   requestAnimationFrame(()=>render(true));
 })();
-window.SOLITARIO={get G(){return G;},nuevo,jugar,tocar,robar,deshacer,mostrarPista,terminarSolo,openNew,openMenu,render,dondeEsta,EL,
+window.SOLITARIO={get GA(){return GA;},get ARANA_ON(){return ARANA_ON;},aranaNuevo,aranaAbrir,aranaSalir,aranaJugar,aranaPista,aranaDeshacer,aranaTocar,EA,
+  aranaCasi(){// para las pruebas: deja la Araña a una movida de ganar
+    const S=GA.S;S.mazo=[];S.tab=S.tab.map(()=>[]);S.abajo=S.abajo.map(()=>0);S.hechas=[0,0,0,0,0,0,0];S.sal=[];const u=new Set();
+    for(let r=0;r<7;r++){const run=[];for(let n=13;n>=1;n--){const c=r*13+n-1;run.push(c);u.add(c);}S.sal.push(run);}
+    for(let n=13;n>=2;n--)S.tab[0].push(91+n-1);S.tab[1].push(91);aranaGuardar();aranaRender(true);},
+  get G(){return G;},nuevo,jugar,tocar,robar,deshacer,mostrarPista,terminarSolo,openNew,openMenu,render,dondeEsta,EL,
   ganarYa(){// para las pruebas: deja todo a la vista y ordenado para «Terminar»
     const S=G.S;S.mazo=[];S.desc=[];S.pal=[0,0,0,0];S.tab=[[],[],[],[],[],[],[]];S.abajo=[0,0,0,0,0,0,0];
     for(let n=13;n>=1;n--)for(let p=0;p<4;p++)S.tab[p].push(p*13+n-1);S.tab[0].sort((a,b)=>num(b)-num(a));guardar();render(true);}};

@@ -332,7 +332,7 @@ body.vertical #mini85{top:calc(max(6px,env(safe-area-inset-top)) + 98px);left:ma
 @media (prefers-reduced-motion:reduce){.sheet,.side-panel,.toast,.feed div{animation:none}}
 </style>
 <link rel="stylesheet" href="comun.23fc3472.css">
-<script src="comun.f93be9e0.js"></script>
+<script src="comun.9fa5b33e.js"></script>
 <script>(function(){var k='blq-comun-re';try{if(window.__BLQ_COMUN){sessionStorage.removeItem(k);return;}if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();return;}}catch(_){}addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b1019;color:#f3ead8;font:17px/1.4 system-ui,sans-serif';d.innerHTML='<b style="font-size:20px">No se pudo abrir del todo</b><span>Falta un archivo de la app. Revisá la conexión y probá de nuevo.</span><button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#E8B04A;color:#1b1206;font:700 17px system-ui">Probar de nuevo</button>';d.querySelector('button').onclick=function(){try{sessionStorage.removeItem(k);}catch(_){}location.reload();};document.body.appendChild(d);});})();</script>
 </head>
 <body class="menu">
@@ -2994,15 +2994,16 @@ function poligonoVista(V,o){const HU=humosActivos(V);const dentro=HU.some(h=>Mat
     if(!dentro)for(const h of HU){const tt=rayoCirculo(o.x,o.y,dx,dy,h[0],h[1],h[2]);if(tt<best)best=tt+.35;}
     P.push([o.x+dx*best,o.y+dy*best]);}
   P.R=Rmax;return P;}
-let NIEBLA=null;
-function niebla(c,V,o,cx,cy,vw,vh){if(!NIEBLA)NIEBLA=document.createElement('canvas');const nw=Math.ceil(W/2),nh=Math.ceil(H/2);if(NIEBLA.width!==nw||NIEBLA.height!==nh){NIEBLA.width=nw;NIEBLA.height=nh;}
-  const n=NIEBLA.getContext('2d');const k=ESC/2;n.setTransform(1,0,0,1,0,0);n.globalCompositeOperation='source-over';n.clearRect(0,0,nw,nh);n.fillStyle=V._enHumo?'rgba(150,150,145,.94)':'rgba(4,5,8,.66)';n.fillRect(0,0,nw,nh);
-  n.setTransform(k,0,0,k,-cx*k,-cy*k);n.globalCompositeOperation='destination-out';
-  const P=poligonoVista(V,o),RG=Math.max(P.R,2);const g=n.createRadialGradient(o.x,o.y,0,o.x,o.y,RG);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(P.R<12?.6:.82,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,.25)');
-  n.fillStyle=g;n.beginPath();P.forEach((p,i)=>i?n.lineTo(p[0],p[1]):n.moveTo(p[0],p[1]));n.closePath();n.fill();
-  // lo sólido que está al lado se ve (no queda tapado por la niebla el borde de la pared)
-  n.globalCompositeOperation='source-over';
-  c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.drawImage(NIEBLA,0,0,CV.width,CV.height);c.restore();}
+// v120: la niebla se pinta derecho sobre la pantalla (antes se armaba en un lienzo aparte a media resolución y se pegaba
+// estirado encima de todo: ese pegado era lo más caro de cada cuadro). Se ve igual: afuera de lo que ves, penumbra pareja;
+// adentro, se va cerrando desde el 82 % del alcance (60 % dentro del humo) hasta el borde.
+function niebla(c,V,o,cx,cy,vw,vh){const hum=!!V._enHumo,A=hum?.94:.66,rgb=hum?'150,150,145':'4,5,8';
+  const P=poligonoVista(V,o),RG=Math.max(P.R,2),n=P.length;if(n<3)return;
+  const camino=()=>{c.moveTo(P[0][0],P[0][1]);for(let i=1;i<n;i++)c.lineTo(P[i][0],P[i][1]);c.closePath();};
+  c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  c.fillStyle='rgba('+rgb+','+A+')';c.beginPath();c.rect(cx-1,cy-1,vw+2,vh+2);camino();c.fill('evenodd');
+  const g=c.createRadialGradient(o.x,o.y,RG*(P.R<12?.6:.82),o.x,o.y,RG);g.addColorStop(0,'rgba('+rgb+',0)');g.addColorStop(1,'rgba('+rgb+','+(A*.75)+')');
+  c.fillStyle=g;c.beginPath();camino();c.fill();c.restore();}
 // v85: mismo campo de visión en la compu y en el celular. El lado largo de la pantalla muestra hasta 24 m y el corto hasta
 // CORTO_VISTA (lo que entra en un celular acostado 19,5:9). Si la pantalla muestra más en el lado corto (compu 16:9, tablet),
 // lo de más queda tapado por dos franjas oscuras con borde suave (como la niebla, pero tapa del todo).
@@ -3100,9 +3101,9 @@ async function arrancar(o){// o: {rol, cfg, yoId, G?}
   ls.set('bloques-ultimo-juego','marcar');}
 // v84: al empezar otra partida (o cambiar de modo) no queda nada de la anterior en pantalla
 function limpiarHud(){try{for(const k of ['textos','marcas','danoDir','oidos','tajos','golpes','numeros'])if(FX[k])FX[k].length=0;
-  const ch=$('carrera-hud');ch.hidden=true;ch.innerHTML='';$('marcador').innerHTML='';$('feed').innerHTML='';$('aviso').classList.remove('on');$('aviso').innerHTML='';
-  $('prog').classList.remove('on');$('ayuda-obj').classList.remove('on');$('ayuda-obj').textContent='';$('muerto').classList.remove('on');$('muerto').innerHTML='';
-  $('vidabox').innerHTML='';$('equipo').innerHTML='';$('armabox').innerHTML='';$('ciego').style.opacity=0;tabla(false);cerrarTienda();
+  const ch=$('carrera-hud');ch.hidden=true;$h('carrera-hud').innerHTML='';$h('marcador').innerHTML='';$('feed').innerHTML='';$('aviso').classList.remove('on');$('aviso').innerHTML='';
+  $('prog').classList.remove('on');$('ayuda-obj').classList.remove('on');$('ayuda-obj').textContent='';$('muerto').classList.remove('on');$h('muerto').innerHTML='';
+  $h('vidabox').innerHTML='';$h('equipo').innerHTML='';$h('armabox').innerHTML='';$('ciego').style.opacity=0;tabla(false);cerrarTienda();
   IN.fuego=false;IN.fuegoBtn=null;IN.mira=0;IN.sel=null;IN.tira=null;IN._famActual=null;TIENDA.pend={};SIGO=null;
   for(const k in MARCA_TIRO)delete MARCA_TIRO[k];for(const k in HERIDO_T)delete HERIDO_T[k];for(const k in REC_D)delete REC_D[k];}catch(_){}}
 function salirPartida(){if(P&&P.rol!=='solo'&&window.salirOnline)salirOnline(true);P=null;SN=[];EST='menu';document.body.classList.remove('jugando');ambiente(false);limpiarHud();portada();}
@@ -3255,6 +3256,9 @@ function feed(S,e){const el=$('feed');const d=document.createElement('div');cons
   d.className=(e.a===P.yoId||e.v===P.yoId)?'mio':'';
   d.innerHTML=a&&a!==v?`<span class="${cl(a)}">${esc(a.nom)}</span>${ic?`<img src="${ic}" alt="">`:'💥'}${e.esp?'🔪':''}<span class="${cl(v)}">${esc(v?v.nom:'')}</span>`:`${ic?`<img src="${ic}" alt="">`:'💥'}<span class="${cl(v)}">${esc(v?v.nom:'')}</span>`;
   el.prepend(d);while(el.children.length>5)el.lastChild.remove();setTimeout(()=>d.remove(),6000);}
+// v120: las cajas del tablero (marcador, vida, arma, equipo…) se reescribían 15 veces por segundo aunque dijeran lo mismo;
+// ahora cada una recuerda lo último que mostró y sólo se toca cuando cambia. Todo el que escribe en ellas pasa por acá.
+const HC={};function $h(id){return HC[id]||(HC[id]={e:$(id),v:null,set innerHTML(h){h=String(h);if(h!==this.v){this.v=h;this.e.innerHTML=h;}},get innerHTML(){return this.e.innerHTML;}});}
 function hud(V,now){if(!V||now-HUD_T<66)return;HUD_T=now;const S=V.S;const yo=S.J.find(q=>q.id===P.yoId);if(!yo)return;
   // marcador
   if(window.hud84&&hud84(V,S,yo)){}
@@ -3263,21 +3267,21 @@ function hud(V,now){if(!V||now-HUD_T<66)return;HUD_T=now;const S=V.S;const yo=S.
     const fase=S.fase==='compra'?'COMPRA':S.fase==='plantada'?'BOMBA':S.fase==='resultado'?'FIN DE RONDA':S.fase==='fin'?'FINAL':S.reglas&&S.reglas.ot?'PRÓRROGA · '+S.ronda:S.reglas&&S.reglas.mr?`RONDA ${S.ronda}/${S.reglas.cambio*2}`:'RONDA '+S.ronda;
     const reloj=S.fase==='plantada'&&V.bomba?V.bomba.expl:S.resta;
     const vivosL=l=>S.J.filter(p=>p.lado===l&&p.vivo).length;
-    $('marcador').innerHTML=`<div class="mc-${izq[0]}"><span class="mc-lbl">${izq[1]} <small style="opacity:.7">${vivosL(ladoMio)}♟</small></span><span class="mc-n">${izq[2]}</span></div><div class="mc-reloj${S.fase==='plantada'?' rojo':''}">${mmss(reloj)}<small>${fase}</small></div><div class="mc-${der[0]}"><span class="mc-n">${der[2]}</span><span class="mc-lbl"><small style="opacity:.7">${vivosL(ladoMio==='P'?'T':'P')}♟</small> ${der[1]}</span></div>`;
+    $h('marcador').innerHTML=`<div class="mc-${izq[0]}"><span class="mc-lbl">${izq[1]} <small style="opacity:.7">${vivosL(ladoMio)}♟</small></span><span class="mc-n">${izq[2]}</span></div><div class="mc-reloj${S.fase==='plantada'?' rojo':''}">${mmss(reloj)}<small>${fase}</small></div><div class="mc-${der[0]}"><span class="mc-n">${der[2]}</span><span class="mc-lbl"><small style="opacity:.7">${vivosL(ladoMio==='P'?'T':'P')}♟</small> ${der[1]}</span></div>`;
     $('carrera-hud').hidden=true;}
   else{const orden=[...S.J].sort((a,b)=>b.nivel-a.nivel||b.prog-a.prog);const lider=orden[0];const pos=orden.findIndex(q=>q.id===P.yoId)+1;
-    $('marcador').innerHTML=`<div class="mc-ter"><span class="mc-lbl">PUESTO</span><span class="mc-n">${pos}º</span></div><div class="mc-reloj">${S.resta>600?mmss(Math.max(0,2700-S.resta)):mmss(S.resta)}<small>${S.resta>600?'SIN LÍMITE':S.extra?'TIEMPO EXTRA':'CARRERA'}</small></div><div class="mc-pol"><span class="mc-n">${lider.nivel}</span><span class="mc-lbl">${esc(lider.nom.slice(0,10))}</span></div>`;
+    $h('marcador').innerHTML=`<div class="mc-ter"><span class="mc-lbl">PUESTO</span><span class="mc-n">${pos}º</span></div><div class="mc-reloj">${S.resta>600?mmss(Math.max(0,2700-S.resta)):mmss(S.resta)}<small>${S.resta>600?'SIN LÍMITE':S.extra?'TIEMPO EXTRA':'CARRERA'}</small></div><div class="mc-pol"><span class="mc-n">${lider.nivel}</span><span class="mc-lbl">${esc(lider.nom.slice(0,10))}</span></div>`;
     const id=ESCALERA[yo.nivel-1],sig=ESCALERA[yo.nivel];
-    $('carrera-hud').hidden=false;$('carrera-hud').innerHTML=`Nivel ${yo.nivel}/17 <img src="${armaImg(id)}" alt=""> <span class="marcas">${id==='CF'||(S.reglas&&S.reglas.porArma===1)?'<i></i>':'<i class="'+(yo.prog>=1?'on':'')+'"></i><i></i>'}</span>${sig?`<span style="opacity:.6">→</span><img src="${armaImg(sig)}" alt="" style="opacity:.55">`:''}`;}
+    $('carrera-hud').hidden=false;$h('carrera-hud').innerHTML=`Nivel ${yo.nivel}/17 <img src="${armaImg(id)}" alt=""> <span class="marcas">${id==='CF'||(S.reglas&&S.reglas.porArma===1)?'<i></i>':'<i class="'+(yo.prog>=1?'on':'')+'"></i><i></i>'}</span>${sig?`<span style="opacity:.6">→</span><img src="${armaImg(sig)}" alt="" style="opacity:.55">`:''}`;}
   // vida y armadura
   const vida=Math.max(0,Math.ceil(yo.vida||0)),arm=Math.ceil(yo.arm||0);
-  $('vidabox').innerHTML=`<div class="vb${vida<35?' baja':''}"><small>VIDA</small><b><i>✚</i>${vida}</b><div class="bar"><i style="width:${vida}%"></i></div></div><div class="vb"><small>ARMADURA</small><b><i>🛡</i>${arm}</b><div class="bar arm"><i style="width:${arm}%"></i></div></div>`;
+  $h('vidabox').innerHTML=`<div class="vb${vida<35?' baja':''}"><small>VIDA</small><b><i>✚</i>${vida}</b><div class="bar"><i style="width:${vida}%"></i></div></div><div class="vb"><small>ARMADURA</small><b><i>🛡</i>${arm}</b><div class="bar arm"><i style="width:${arm}%"></i></div></div>`;
   // arma
   const sl=yo.sel==='pri'?yo.pri:yo.sel==='sec'?yo.sec:null;const A=sl?ARMA(sl.a):null;
-  $('armabox').innerHTML=`${S.modo!=='carrera'?`<div class="cred">$${fmt(yo.cred)}</div>`:''}<div><div class="municion${sl&&sl.c===0?' vacia':''}">${sl?`${sl.c}<small> / ${sl.r}</small>`:'—'}</div><div class="nom">${A?esc(A.n.toUpperCase()):'CUCHILLO'}${yo.rec>0?' · RECARGANDO':''}</div></div><img src="${armaImg(sl?sl.a:'cuc')}" alt="">`;
+  $h('armabox').innerHTML=`${S.modo!=='carrera'?`<div class="cred">$${fmt(yo.cred)}</div>`:''}<div><div class="municion${sl&&sl.c===0?' vacia':''}">${sl?`${sl.c}<small> / ${sl.r}</small>`:'—'}</div><div class="nom">${A?esc(A.n.toUpperCase()):'CUCHILLO'}${yo.rec>0?' · RECARGANDO':''}</div></div><img src="${armaImg(sl?sl.a:'cuc')}" alt="">`;
   // equipo
   const ic=(k,tiene,n,tit)=>`<div class="ic${tiene?'':' no'}" title="${tit}"><img src="${ARTE['eq_'+k]}" alt="">${n?`<b>${n}</b>`:''}</div>`;
-  $('equipo').innerHTML=ic('botiquin',yo.botiq,'','Botiquín (H)')+ic(yo.util||'humo',yo.util,'','Utilidad (Q)')+ic('granada',yo.frag,'','Granada (F)')+(S.modo==='bomba'&&yo.lado==='P'&&(yo.kit||!TACTIL)?ic('kit',yo.kit,'','Kit').replace('class="ic','class="ic st'):'')+(S.bomba&&S.bomba.por===P.yoId&&S.bomba.est==='portada'?`<div class="ic st" title="La bomba"><b style="position:static;font-size:20px">💣</b></div>`:'');
+  $h('equipo').innerHTML=ic('botiquin',yo.botiq,'','Botiquín (H)')+ic(yo.util||'humo',yo.util,'','Utilidad (Q)')+ic('granada',yo.frag,'','Granada (F)')+(S.modo==='bomba'&&yo.lado==='P'&&(yo.kit||!TACTIL)?ic('kit',yo.kit,'','Kit').replace('class="ic','class="ic st'):'')+(S.bomba&&S.bomba.por===P.yoId&&S.bomba.est==='portada'?`<div class="ic st" title="La bomba"><b style="position:static;font-size:20px">💣</b></div>`:'');
   // progreso (plantar, desactivar, curar)
   const yoV=V.J.find(q=>q.id===P.yoId)||{};let pr=null;
   if(yoV.obj>0){const tot=yo.objDisp==='plantar'?3:(yo.kit?4:8);pr=[yo.objDisp==='plantar'?'Plantando…':'Desactivando…',1-yoV.obj/tot];}
@@ -3287,10 +3291,10 @@ function hud(V,now){if(!V||now-HUD_T<66)return;HUD_T=now;const S=V.S;const yo=S.
   let ay='';if(yo.vivo){if(yo.objDisp==='plantar')ay=TACTIL?'Mantené 💣 Plantar':'Mantené E para plantar';else if(yo.objDisp==='desactivar')ay=TACTIL?'Mantené ✂️ Desactivar':'Mantené E para desactivar';// v88 (MA-11): mismo nombre que el botón
     else if(yo.cerca&&S.modo!=='carrera')ay=`${TACTIL?'✋ Agarrar':'E'}: ${ARMA(yo.cerca).n}${(ARMA(yo.cerca).sec?yo.sec:yo.pri)?' (dejás la tuya)':''}`;
     else if(IN._famActual==='precision'&&!IN.mira&&yo.vivo)ay=TACTIL?'🔭 Mira: ves más lejos':'Clic derecho o Z: mira';else if(yo.compra&&S.fase!=='fin'&&$('tienda').className.indexOf('on')<0&&(S.fase==='compra'||S.compraResta>0))ay=TACTIL?'Tocá 🛒 para comprar':'B: comprar';}
-  $('ayuda-obj').textContent=ay;$('ayuda-obj').classList.toggle('on',!!ay&&!pr);
+  {const e=$('ayuda-obj');if(e.textContent!==ay)e.textContent=ay;e.classList.toggle('on',!!ay&&!pr);}
   // muerto
   let mu='';if(!yo.vivo&&S.fase!=='fin'){if(S.modo==='carrera')mu='Volvés en un segundo…';else if(S.modo!=='bomba')mu=S.modo==='bandera'?'Te dieron. Volvés con la próxima oleada (cada 5 s)…':'Te dieron. Volvés en 3 segundos…';else{const al=S.J.filter(q=>q.eq===yo.eq&&q.vivo);mu=al.length?`Te dieron. Mirás a ${esc(quien(S,S.ojo))}${TACTIL?' · tocá para cambiar':' · clic para cambiar'}`:'Te dieron. Esperá la próxima ronda.';}}
-  $('muerto').innerHTML=mu;$('muerto').classList.toggle('on',!!mu);
+  $h('muerto').innerHTML=mu;$('muerto').classList.toggle('on',!!mu);
   // flash
   // v87: encandilado más fuerte: blanco total la primera mitad y después se va (con un resto que deja ver siluetas); zumbido de oído
   {const r=yo.ciego>0?yo.ciego/Math.max(.3,yo.ciegoMax||1.2):0;$('ciego').style.opacity=r<=0?0:r>.5?1:Math.min(1,.18+r/.5*.82);
@@ -3298,7 +3302,7 @@ function hud(V,now){if(!V||now-HUD_T<66)return;HUD_T=now;const S=V.S;const yo=S.
   // botones táctiles que dependen del momento
   if(TACTIL){const b=$('tb-obj');if(b){b.hidden=!(yo.objDisp||yo.cerca&&S.modo!=='carrera');const lb=yo.objDisp==='plantar'?'<b>💣</b>Plantar':yo.objDisp==='desactivar'?'<b>✂️</b>Desactivar':'<b>✋</b>Agarrar';if(b._lb!==lb){b._lb=lb;b.innerHTML=lb;}}
     const m=$('tb-mira');if(m){m.hidden=IN._famActual!=='precision';m.classList.toggle('on',!!IN.mira);}const t=$('tb-tienda');if(t)t.hidden=!((S.modo==='bomba'&&S.fase==='compra'||yo.compra)&&yo.vivo);
-    const u=$('tb-util');if(u){u.hidden=!yo.util;if(yo.util)u.querySelector('img').src=ARTE['eq_'+yo.util];}const g=$('tb-frag');if(g)g.hidden=!yo.frag;const c=$('tb-cura');if(c)c.hidden=!yo.botiq;
+    const u=$('tb-util');if(u){u.hidden=!yo.util;if(yo.util&&u._ut!==yo.util){u._ut=yo.util;u.querySelector('img').src=ARTE['eq_'+yo.util];}}const g=$('tb-frag');if(g)g.hidden=!yo.frag;const c=$('tb-cura');if(c)c.hidden=!yo.botiq;
     const k=$('tb-sig');if(k)k.classList.toggle('on',!!IN.sigFijo);}
   if($('tienda').classList.contains('on')){const sg=[yo.pri&&yo.pri.a,yo.sec&&yo.sec.a,yo.pri&&yo.pri.r,yo.sec&&yo.sec.r,S.fase,yo.compra,yo.sel,yo.arm,yo.util,yo.frag,yo.botiq,yo.kit,yo.cred].join('|');if(sg!==TIENDA._sg){TIENDA._sg=sg;dibTienda();}
 }
@@ -3499,14 +3503,14 @@ try{new MutationObserver(()=>{if(document.querySelector('button[data-mapa]:not(.
 const _hud84_86=hud84;
 hud84=function(V,S,yo){if(S.modo!=='zombis')return _hud84_86.apply(this,arguments);const Z=S.zz||{};
   const reloj=Z.f==='pausa'?mmss(Z.pausa):String(Z.quedan||0),sub=Z.f==='pausa'?(Z.r?'PRÓXIMA RONDA':'EMPIEZA EN'):(Z.esp?'LOBIZONES':'QUEDAN');
-  $('marcador').innerHTML=`<div class="mc-z mc-zr"><span class="mc-lbl">RONDA</span><span class="mc-n">${Z.r||'—'}</span></div><div class="mc-reloj${Z.esp&&Z.f!=='pausa'?' rojo':''}">${reloj}<small>${sub}</small></div><div class="mc-z"><span class="mc-n">${fmt(yo.cred||0)}</span><span class="mc-lbl">PUNTOS</span></div>`;
+  $h('marcador').innerHTML=`<div class="mc-z mc-zr"><span class="mc-lbl">RONDA</span><span class="mc-n">${Z.r||'—'}</span></div><div class="mc-reloj${Z.esp&&Z.f!=='pausa'?' rojo':''}">${reloj}<small>${sub}</small></div><div class="mc-z"><span class="mc-n">${fmt(yo.cred||0)}</span><span class="mc-lbl">PUNTOS</span></div>`;
   const ch=$('carrera-hud');const ef=Z.ef||{};const ton=(yo.ton||[]).map(k=>`<img src="${ARTE['z_ton_'+k]}" alt="${k}" title="${(ZOMBIS86.TONICOS[k]||{}).n||k}">`).join('');
   const caidos=(Z.caidos||[]).filter(c=>c.id!==P.yoId).map(c=>`🆘 ${esc(quien(S,c.id))} ${Math.ceil(c.sangra)} s`).join(' · ');
   // v87: la barra del Familiar y «sin luz» (en los mapas con palanca)
   const jefe=Z.jefe?`<span class="z87-jefe"><b>El Familiar</b><span class="z87-bar"><i style="width:${Math.round(Z.jefe.v*100)}%"></i></span></span>`:'';
   const luz=P&&P.M&&P.M.zz&&P.M.zz.luz&&!Z.luz?'<span class="z87-luz">🔌 Sin luz</span>':'';
   const h=[jefe,ef.d?`<span class="z86-ef d">×2 ${Math.ceil(ef.d)}s</span>`:'',ef.i?`<span class="z86-ef i">☠ ${Math.ceil(ef.i)}s</span>`:'',ton?`<span class="z86-ton">${ton}</span>`:'',luz,caidos].filter(Boolean).join('');
-  ch.hidden=!h;ch.innerHTML=`<div class="z86-hud">${h}</div>`;return true;};
+  ch.hidden=!h;$h('carrera-hud').innerHTML=`<div class="z86-hud">${h}</div>`;return true;};
 const _hud86=hud;
 hud=function(V,now){_hud86.apply(this,arguments);if(!V||!V.S||V.S.modo!=='zombis'||!P)return;try{hudZ86(V);}catch(e){}};
 function hudZ86(V){const S=V.S,Z=S.zz||{},yo=S.J.find(q=>q.id===P.yoId);if(!yo)return;
@@ -3521,9 +3525,9 @@ function hudZ86(V){const S=V.S,Z=S.zz||{},yo=S.J.find(q=>q.id===P.yoId);if(!yo)r
   else if(Z.inter&&Z.inter.hold)ay=Z.inter.rep?`Tapando… ${Z.inter.txt.split('·').pop().trim()}`:TACTIL?`Mantené 🪵 Tapar · ${Z.inter.txt.split('·').pop().trim()}`:`Mantené E para tapar la ventana · ${Z.inter.txt.split('·').pop().trim()}`;// v87
   else if(Z.inter)ay=Z.inter.no?Z.inter.txt:`${tecla}: ${Z.inter.txt}${Z.inter.costo?` · ★ ${fmt(Z.inter.costo)}`:''}${Z.inter.ok||!Z.inter.costo?'':' (te faltan puntos)'}`;
   if(ay){$('ayuda-obj').textContent=ay;$('ayuda-obj').classList.add('on');}
-  if(mu){$('muerto').innerHTML=esc(mu);$('muerto').classList.add('on');}
+  if(mu){$h('muerto').innerHTML=esc(mu);$('muerto').classList.add('on');}
   else if(yo.vivo){$('muerto').classList.remove('on');}
-  else if(S.fase!=='fin'){$('muerto').innerHTML='Te comieron. Volvés al empezar la próxima ronda…';$('muerto').classList.add('on');}
+  else if(S.fase!=='fin'){$h('muerto').innerHTML='Te comieron. Volvés al empezar la próxima ronda…';$('muerto').classList.add('on');}
   if(TACTIL){const b=$('tb-obj');if(b){const on=!!(otro||Z.inter&&!Z.inter.no);b.hidden=!on;const lb=otro?'<b>🤝</b>Levantar':Z.inter&&Z.inter.hold?'<b>🪵</b>Tapar':'<b>🎯</b>Usar';if(on&&b._lb!==lb){b._lb=lb;b.innerHTML=lb;}}
     const t=$('tb-tienda');if(t)t.hidden=true;}}
 
@@ -4318,16 +4322,16 @@ function hud84(V,S,yo){if(S.modo!=='equipos'&&S.modo!=='ffa'&&S.modo!=='bandera'
   const ch=$('carrera-hud');const meta=(S.reglas&&S.reglas.ganar)||0;
   const fase=S.fase==='compra'?'COMPRA':S.fase==='fin'?'FINAL':S.extra?(S.modo==='equipos'?'MUERTE SÚBITA':'TIEMPO EXTRA'):S.modo==='bandera'?`A ${meta} CAPTURAS`:`A ${meta} BAJAS`;
   if(S.modo==='ffa'){const orden=[...S.J].sort((a,b)=>b.bajas-a.bajas);const lid=orden[0];const pos=orden.findIndex(q=>q.id===P.yoId)+1;
-    $('marcador').innerHTML=`<div class="mc-ter"><span class="mc-lbl">PUESTO</span><span class="mc-n">${pos}º</span></div><div class="mc-reloj">${mmss(S.resta)}<small>${fase}</small></div><div class="mc-pol"><span class="mc-n">${lid.bajas}</span><span class="mc-lbl">${esc(lid.id===P.yoId?'VOS':lid.nom.slice(0,10))}</span></div>`;
-    ch.hidden=false;ch.innerHTML=`Tus bajas <b>${yo.bajas}</b>/${meta}${S.compraResta>0&&yo.vivo&&S.fase!=='fin'?` · 🛒 ${Math.ceil(S.compraResta)} s`:''}`;return true;}
+    $h('marcador').innerHTML=`<div class="mc-ter"><span class="mc-lbl">PUESTO</span><span class="mc-n">${pos}º</span></div><div class="mc-reloj">${mmss(S.resta)}<small>${fase}</small></div><div class="mc-pol"><span class="mc-n">${lid.bajas}</span><span class="mc-lbl">${esc(lid.id===P.yoId?'VOS':lid.nom.slice(0,10))}</span></div>`;
+    ch.hidden=false;$h('carrera-hud').innerHTML=`Tus bajas <b>${yo.bajas}</b>/${meta}${S.compraResta>0&&yo.vivo&&S.fase!=='fin'?` · 🛒 ${Math.ceil(S.compraResta)} s`:''}`;return true;}
   const mio=S.puntos[yo.eq]||0,suyo=S.puntos[yo.eq==='A'?'B':'A']||0,L=yo.lado,O=L==='P'?'T':'P';
   const lbl=l=>l==='P'?['pol','POLICÍAS']:['ter','TERRORISTAS'];const iz=lbl(L),de=lbl(O);
-  $('marcador').innerHTML=`<div class="mc-${iz[0]}"><span class="mc-lbl">${iz[1]}</span><span class="mc-n">${mio}</span></div><div class="mc-reloj${S.extra?' rojo':''}">${mmss(S.resta)}<small>${fase}</small></div><div class="mc-${de[0]}"><span class="mc-n">${suyo}</span><span class="mc-lbl">${de[1]}</span></div>`;
+  $h('marcador').innerHTML=`<div class="mc-${iz[0]}"><span class="mc-lbl">${iz[1]}</span><span class="mc-n">${mio}</span></div><div class="mc-reloj${S.extra?' rojo':''}">${mmss(S.resta)}<small>${fase}</small></div><div class="mc-${de[0]}"><span class="mc-n">${suyo}</span><span class="mc-lbl">${de[1]}</span></div>`;
   let t='';
   if(S.modo==='bandera'&&S.ban){const est=(f,mia)=>!f?'':f.est==='base'?'en la base':f.est==='suelo'?`en el piso · vuelve en ${f.vuelve} s`:f.por===P.yoId?'<b>¡la llevás vos!</b>':mia?'<b style="color:#ff9a6a">¡se la llevan!</b>':'la lleva tu equipo';
     t=`🏁 Tuya: ${est(S.ban[L],1)} · Rival: ${est(S.ban[O],0)}`;}
   if(S.compraResta>0&&yo.vivo&&S.fase!=='fin')t+=/* v88 (MA-18) */`${t?' · ':''}🛒 ${Math.ceil(S.compraResta)} s para comprar`;
-  ch.hidden=!t;ch.innerHTML=t;return true;}
+  ch.hidden=!t;$h('carrera-hud').innerHTML=t;return true;}
 
 /* XP del cap. 25: 80 por terminar, 20 por ganar, 10 por contribuir; hasta 1000 por día en MarcAR (el oro lo decide la tabla central) */
 function xp84(S,yo,gano,anotar){const s84=S.yo84||{};

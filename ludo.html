@@ -254,7 +254,7 @@ html.bq-dalt{--cr:#D55E00;--cr2:#8a3c00;--cv:#009E73;--cv2:#00664a;--ca:#F0E442;
 @media (orientation:landscape) and (max-height:440px){.ccard{padding:12px 16px 12px;gap:7px}.ccard .ic{font-size:26px;line-height:1}.ccard h3{margin:0}.ccard p{margin:0}}
 </style>
 <link rel="stylesheet" href="comun.23fc3472.css">
-<script src="comun.f93be9e0.js"></script>
+<script src="comun.9fa5b33e.js"></script>
 <script>(function(){var k='blq-comun-re';try{if(window.__BLQ_COMUN){sessionStorage.removeItem(k);return;}if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();return;}}catch(_){}addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b1019;color:#f3ead8;font:17px/1.4 system-ui,sans-serif';d.innerHTML='<b style="font-size:20px">No se pudo abrir del todo</b><span>Falta un archivo de la app. Revisá la conexión y probá de nuevo.</span><button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#E8B04A;color:#1b1206;font:700 17px system-ui">Probar de nuevo</button>';d.querySelector('button').onclick=function(){try{sessionStorage.removeItem(k);}catch(_){}location.reload();};document.body.appendChild(d);});})();</script>
 </head>
 <body>
@@ -301,11 +301,12 @@ const COLS=['r','v','a','z'];
 const CNOM={r:'Rojo',v:'Verde',a:'Amarillo',z:'Azul'};
 const CASA=-1,ULT=50,META=56;
 const SEGURAS=[0,8,13,21,26,34,39,47];
-const REGLAS0={sacar:'6',exacta:true,tres6:true,premio:true,intentos:true,barrera:false,dado:'justo'};
+const REGLAS0={sacar:'6',exacta:true,tres6:true,premio:true,intentos:true,barrera:false,dado:'justo',fichas:4};   // v116: fichas 2 = partida rápida
 function reglasDe(o={}){const r={...REGLAS0};
   if(o.sacar==='6'||o.sacar==='16')r.sacar=o.sacar;
   for(const k of ['exacta','tres6','premio','intentos','barrera'])if(typeof o[k]==='boolean')r[k]=o[k];
   if(o.dado==='justo'||o.dado==='parejo')r.dado=o.dado;
+  if(Number(o.fichas)===2)r.fichas=2;
   return r;}
 function rngDe(seed){let s=(seed>>>0)||1;return ()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 function azar(){try{const c=globalThis.crypto;if(c&&c.getRandomValues){const u=new Uint32Array(1);return ()=>{c.getRandomValues(u);return u[0]/4294967296;};}}catch(_){}return Math.random;}
@@ -326,7 +327,7 @@ function nuevaPartida(o={}){
   const n=Math.max(2,Math.min(4,(o.nombres||[]).length||2)),seed=(o.seed>>>0)||0,R=seed?rngDe(seed):azar();
   const id=Math.floor(azar()()*2**31).toString(36)+Math.floor(azar()()*2**31).toString(36);
   const M={v:1,id,n,seed,nombres:(o.nombres||['Vos','La compu']).slice(0,n),tipos:(o.tipos||['humano','bot']).slice(0,n),
-    colores:coloresPara(n,o.color),eq:n===4&&!!o.eq,R:reglasDe(o.reglas||{}),F:Array.from({length:n},()=>[CASA,CASA,CASA,CASA]),
+    colores:coloresPara(n,o.color),eq:n===4&&!!o.eq,R:reglasDe(o.reglas||{}),F:Array.from({length:n},()=>reglasDe(o.reglas||{}).fichas===2?[CASA,CASA,META,META]:[CASA,CASA,CASA,CASA]),
     turno:Math.floor(R()*n),fase:'tirar',dado:0,seises:0,intentos:0,tiros:0,fin:false,gano:null,puestos:[],acc:0,log:[],ultimo:null,
     est:Array.from({length:n},()=>({comio:0,comido:0,seis:0,llegadas:0,sacadas:0})),bolsas:Array.from({length:n},()=>[]),t0:Date.now()};
   anotar(M,`Empieza ${M.nombres[M.turno]} (${CNOM[M.colores[M.turno]].toLowerCase()}).`);
@@ -338,6 +339,8 @@ const colIdx=(M,q)=>COLS.indexOf(M.colores[q]);
 const absDe=(M,q,p)=>(13*colIdx(M,q)+p)%52;
 const companeros=(M,a,b)=>a===b||(M.eq&&a%2===b%2);
 const termino=(M,q)=>M.F[q].every(p=>p===META);
+// v116: cuántas fichas juega cada uno (4, o 2 en la partida rápida; las que no se juegan están en la meta desde el arranque)
+const nFichas=M=>M&&M.R&&M.R.fichas===2?2:4;
 // De a 4 en equipos: el que ya metió sus cuatro fichas sigue tirando y mueve las de su compañero.
 function quienMueve(M,s){return M.eq&&termino(M,s)?(s+2)%4:s;}
 // Las fichas que hay en una casilla de la pista
@@ -399,7 +402,7 @@ function jugar(M,s,a,dadoForzado){
     if(p0===CASA)M.est[s].sacadas++;if(mv.llega)M.est[s].llegadas++;
     M.ultimo={p:s,a:{t:'mover',q,f,de:p0,a:mv.a,d,comio:mv.comio.map(c=>({s:c.s,i:c.i,ab:absDe(M,q,mv.a)}))}};
     anotar(M,`${M.nombres[s]}${q!==s?` (por ${M.nombres[q]})`:''}: ${p0===CASA?'saca una ficha':mv.llega?'mete una ficha en la meta':mv.a>ULT?`entra al pasillo con ${d}`:`mueve ${d}`}${mv.comio.length?` y le come ${mv.comio.length>1?mv.comio.length+' fichas':'una ficha'} a ${[...new Set(mv.comio.map(c=>M.nombres[c.s]))].join(' y ')}`:''}.`);
-    if(termino(M,q)&&!M.puestos.includes(q)){M.puestos.push(q);anotar(M,`${M.nombres[q]} metió sus cuatro fichas.`);
+    if(termino(M,q)&&!M.puestos.includes(q)){M.puestos.push(q);anotar(M,`${M.nombres[q]} metió sus ${nFichas(M)===2?'dos':'cuatro'} fichas.`);
       if(!M.eq){M.fin=true;M.gano=q;anotar(M,`¡Gana ${M.nombres[q]}!`);return null;}
       if(termino(M,(q+2)%4)){M.fin=true;M.gano=q;anotar(M,`¡Ganan ${M.nombres[q]} y ${M.nombres[(q+2)%4]}!`);return null;}}
     const otra=d===6||(M.R.premio&&(mv.comio.length>0||mv.llega));
@@ -430,7 +433,8 @@ function estadoPara(M,s){
      equivoca. */
 // v81 («la compu es demasiado difícil»): contra un jugador promedio simulado (600 partidas mano a mano / 300 de a 4):
 // Normal 48 % → 57 % (de a 4: 18 % → 34 %, parejo sería 25 %). Fácil (69 %) y Difícil (32 %) quedan igual.
-const NIVEL_LUDO={facil:{error:.55,ruido:12,peligro:8,huir:4},normal:{error:.25,ruido:7,peligro:14,huir:9},dificil:{error:0,ruido:1.2,peligro:30,huir:24}};
+// v116: medido en el motor (1000 partidas mano a mano, piloto normal): Fácil 62 % → 70 %, Normal 49 %, Difícil 25 % → 34 %.
+const NIVEL_LUDO={facil:{error:.8,ruido:14,peligro:6,huir:3},normal:{error:.25,ruido:7,peligro:14,huir:9},dificil:{error:.1,ruido:4,peligro:26,huir:20}};
 // Cuántas fichas rivales de q podrían caer en la casilla ab de la pista con una tirada (sin contar las de la lista «sin»).
 function amenaza(M,q,ab,sin=[]){
   if(SEGURAS.includes(ab))return 0;let n=0;
@@ -548,7 +552,7 @@ const AV_BOT=['🤖','🦉','🦊'],COL_BOT=['#46555f','#5a4a3a','#6a3f35'];
 // el doble contra personas; la tabla vive en chat/rangos.js).
 const LUDO_XP={base:30,gana:30,dificil:10,amigo:15,porJugador:5,minAcciones:30};
 function reglasTxt(r){const o=[];o.push(r.sacar==='16'?'se sale con 1 o 6':'se sale con 6');o.push(r.exacta?'llegada justa':'llegada como sea');
-  if(r.premio)o.push('comer o llegar da otra tirada');if(r.tres6)o.push('tres seises pierden el turno');if(r.barrera)o.push('con barreras');if(r.dado==='parejo')o.push('dado parejo');return o.join(' · ');}
+  if(r.premio)o.push('comer o llegar da otra tirada');if(r.tres6)o.push('tres seises pierden el turno');if(r.barrera)o.push('con barreras');if(r.dado==='parejo')o.push('dado parejo');if(r.fichas===2)o.push('rápida, con 2 fichas');return o.join(' · ');}
 const esClasica=r=>JSON.stringify(reglasDe(r))===JSON.stringify(reglasDe({}));
 
 /* ───────── El tablero ─────────
@@ -583,7 +587,7 @@ function tableroSvg(cols){// cols: los colores que están en juego (las otras ba
 function armarTablero(){if(!EV)return;const cols=EV.colores,key=GIRO+':'+cols.join('');if(TAB_K===key)return;TAB_K=key;
   $('g-tab').innerHTML=tableroSvg(cols);
   // fichas: un <g> fijo por ficha (así se pueden animar)
-  let f='';EV.colores.forEach((c,q)=>{for(let i=0;i<4;i++)f+=`<g class="pz c-${c} quieto" id="pz-${q}-${i}" data-q="${q}" data-i="${i}"><g class="in"><circle class="hit" r=".62"/><ellipse class="sombra" cy=".16" rx=".34" ry=".16"/><circle class="aro" r=".47"/><circle class="cuerpo" r=".35"/><circle class="tapa" r=".19" cy="-.03"/>${DAL?BLQ_DALT.svg(BLQ_DALT.FIG[c],0,-.03,.15,"#fff","rgba(0,0,0,.7)",.035):'<circle class="brillo" cx="-.11" cy="-.13" r=".07"/>'}</g></g>`;});
+  let f='';EV.colores.forEach((c,q)=>{for(let i=0;i<nFichas(EV);i++)f+=`<g class="pz c-${c} quieto" id="pz-${q}-${i}" data-q="${q}" data-i="${i}"><g class="in"><circle class="hit" r=".62"/><ellipse class="sombra" cy=".16" rx=".34" ry=".16"/><circle class="aro" r=".47"/><circle class="cuerpo" r=".35"/><circle class="tapa" r=".19" cy="-.03"/>${DAL?BLQ_DALT.svg(BLQ_DALT.FIG[c],0,-.03,.15,"#fff","rgba(0,0,0,.7)",.035):'<circle class="brillo" cx="-.11" cy="-.13" r=".07"/>'}</g></g>`;});
   $('g-fz').innerHTML=f;$('g-hint').innerHTML='';VIS=null;}
 // Lo que se ve de cada ficha (va detrás de la partida mientras se anima)
 let VIS=null;
@@ -699,7 +703,7 @@ function renderTodo(){if(!EV)return;renderSeats();renderPanel();marcarMovibles()
 function renderSeats(S=EV){if(!S)return;const el=$('seats');let h='';
   for(let q=0;q<S.n;q++){const P=perfil(q,S),c=S.colores[q],meta=S.F[q].filter(p=>p===META).length,turno=S.turno===q&&!S.fin,bot=S.tipos[q]==='bot';
     h+=`<div class="seat${turno?' turn':''}" data-q="${q}" style="--pc:var(--c${c})">${avHtml(P.a,P.c)}<div class="sn"><b>${esc(S.nombres[q])}${bot&&!/🤖$/.test(S.nombres[q])?' 🤖':''}</b>
-      <small>${S.F[q].map(p=>`<i class="${p===META?'ok':''}"></i>`).join('')}${S.eq?` <em class="eqt">${q%2===S.yo%2?'tu equipo':'rivales'}</em>`:''}${turno&&LIMITE&&MODO!=='compu'&&!bot?'<span class="tleft"></span>':''}</small></div>
+      <small>${S.F[q].slice(0,nFichas(S)).map(p=>`<i class="${p===META?'ok':''}"></i>`).join('')}${S.eq?` <em class="eqt">${q%2===S.yo%2?'tu equipo':'rivales'}</em>`:''}${turno&&LIMITE&&MODO!=='compu'&&!bot?'<span class="tleft"></span>':''}</small></div>
       ${DICHOS[q]?`<span class="say">${esc(DICHOS[q])}</span>`:''}${CHIPS[q]&&!DICHOS[q]?`<span class="chip-chat">${esc(CHIPS[q])}</span>`:''}</div>`;}
   el.innerHTML=h;el.classList.toggle('n4',S.n>=4);tickTimer();}
 function renderPanel(){
@@ -809,7 +813,7 @@ function armarTimer(q){clearTimeout(ON_T);LIMITE=0;
 
 /* ───────── Fin de la partida ───────── */
 function posicionesHtml(S){const P=posiciones(S),med=['🥇','🥈','🥉','4º'];
-  return `<div class="posi">${P.map((q,k)=>{const m=S.F[q].filter(p=>p===META).length;return `<div class="${gano(S,q)?'win':''} c-${S.colores[q]}"><i></i><span>${S.eq?'':med[k]+' '}${esc(S.nombres[q])}${q===S.yo&&S.nombres[q]!=='Vos'&&MODO!=='local'?' (vos)':''}</span><b>🏁 ${m}/4</b></div>`;}).join('')}</div>`;}
+  return `<div class="posi">${P.map((q,k)=>{const nf=nFichas(S),m=S.F[q].filter(p=>p===META).length-(4-nf);return `<div class="${gano(S,q)?'win':''} c-${S.colores[q]}"><i></i><span>${S.eq?'':med[k]+' '}${esc(S.nombres[q])}${q===S.yo&&S.nombres[q]!=='Vos'&&MODO!=='local'?' (vos)':''}</span><b>🏁 ${m}/${nf}</b></div>`;}).join('')}</div>`;}
 function mostrarFin(){try{window.BLQ_FIN&&BLQ_FIN.pend();}catch(_){}   /* v96: fin de partida común */
   const S=EV;if(!S||!S.fin||ocupado())return;const key='fin:'+(S.id||'');if(FIN_VISTO===key)return;FIN_VISTO=key;clearInterval(TMR);clearTimeout(ON_T);LIMITE=0;
   const me=yo(),gane=gano(S,me);sfx(gane?'gano':'pierdo');if(MODO==='compu'&&!PAMPA_CRUCE)ls.set(SAVE,null);
@@ -838,16 +842,17 @@ function premios(gane,S){
   const me=yo(),key='l'+(S.id||''),hechas=ls.json('ludo-xp-hechas',[]);
   const amigo=S.tipos.some((t,q)=>q!==me&&t!=='bot'),kind=amigo?'amigo':'compu-'+(MODO==='compu'?CFG.dif:'normal'),X=LUDO_XP;
   let rk=null,xp=0,pr=null;
-  try{if(RANGOS.isRanked('ludo')&&kind!=='compu-facil')rk=RANGOS.apply('ludo',{key,win:gane,kind});}catch(_){}
-  if(!hechas.includes(key)&&S.acc>=X.minAcciones){xp=X.base+(gane?X.gana:0)+(kind==='compu-dificil'?X.dificil:0)+(amigo?X.amigo:0)+Math.min(10,(S.n-2)*X.porJugador);
+  const rapida=nFichas(S)===2;
+  try{if(RANGOS.isRanked('ludo')&&kind!=='compu-facil'&&!rapida)rk=RANGOS.apply('ludo',{key,win:gane,kind});}catch(_){}
+  if(!hechas.includes(key)&&S.acc>=(rapida?Math.round(X.minAcciones/2):X.minAcciones)){xp=X.base+(gane?X.gana:0)+(kind==='compu-dificil'?X.dificil:0)+(amigo?X.amigo:0)+Math.min(10,(S.n-2)*X.porJugador);if(rapida)xp=Math.round(xp/2);
     // info para las leguas, los contadores del perfil y las tablas (chat/rangos.js): con «esfuerzo» si la partida fue de verdad
     // (en el Ludo siempre lo es, salvo que se corte enseguida).
     try{RANGOS.addXp('ludo',xp);pr=RANGOS.premio('LudAR',xp,!!rk,{j:'ludo',res:gane?'g':'p',rival:amigo?'p':'c',dif:MODO==='compu'?CFG.dif:'normal',esf:S.acc>=X.minAcciones,ok:S.acc>=X.minAcciones,key,
-      x:{n:S.n,eq:S.eq?1:0,co:S.est[me].comio,m:S.F[me].filter(p=>p===META).length,ms:Math.round((Date.now()-(S.t0||Date.now()))/1000)},
+      x:{n:S.n,eq:S.eq?1:0,co:S.est[me].comio,m:S.F[me].filter(p=>p===META).length-(4-nFichas(S)),ms:Math.round((Date.now()-(S.t0||Date.now()))/1000)},
       get extra(){return this.x;}});}catch(_){}
     hechas.push(key);ls.set('ludo-xp-hechas',JSON.stringify(hechas.slice(-60)));}
   let lv=null;try{lv=RANGOS.levelInfo(RANGOS.xp('ludo'));}catch(_){}
-  out.html=(RANGOS.ganchoHtml?RANGOS.ganchoHtml('ludo'):'')+(rk?RANGOS.resultHtml(rk):'')+(lv?`<p class="cap">LudAR nivel ${lv.lv}${xp?` · +${xp} XP`:''}${pr&&pr.oro?` · 🟡 +${fmt(pr.oro)} de oro`:''}${pr&&pr.pesos?` · 🎁 +${fmt(pr.pesos)} 🪙 para tu estancia`:''}${pr?(RANGOS.leguasTxt?RANGOS.leguasTxt(pr):pr.leguas?` · 🚩 +${pr.leguas} leguas en La Gran Pampa`:''):''}${!rk?(kind==='compu-facil'?' · En Fácil no se mueve el rango ni da leguas':!RANGOS.isRanked('ludo')?' · Partida amistosa: no mueve el rango ni da leguas':''):''}</p>`:'');
+  out.html=(RANGOS.ganchoHtml?RANGOS.ganchoHtml('ludo'):'')+(rk?RANGOS.resultHtml(rk):'')+(lv?`<p class="cap">LudAR nivel ${lv.lv}${xp?` · +${xp} XP`:''}${pr&&pr.oro?` · 🟡 +${fmt(pr.oro)} de oro`:''}${pr&&pr.pesos?` · 🎁 +${fmt(pr.pesos)} 🪙 para tu estancia`:''}${pr?(RANGOS.leguasTxt?RANGOS.leguasTxt(pr):pr.leguas?` · 🚩 +${pr.leguas} leguas en La Gran Pampa`:''):''}${!rk?(rapida?' · Partida rápida: no mueve el rango':kind==='compu-facil'?' · En Fácil no se mueve el rango ni da leguas':!RANGOS.isRanked('ludo')?' · Partida amistosa: no mueve el rango ni da leguas':''):''}</p>`:'');
   out.rank=rk&&rk.after?rk.after.label:'';return out;
 }
 
@@ -871,7 +876,8 @@ const OPC_REGLAS=[
   ['tres6','Tres seises seguidos',[[true,'Perdés el turno'],[false,'Valen']]],
   ['intentos','Con todas en la base',[[true,'3 intentos'],[false,'1 intento']]],
   ['barrera','Barreras (dos fichas juntas)',[[false,'No'],[true,'No dejan pasar']]],
-  ['dado','Dado',[['justo','Justo'],['parejo','Parejo']]]];
+  ['dado','Dado',[['justo','Justo'],['parejo','Parejo']]],
+  ['fichas','Fichas por jugador',[[4,'4'],[2,'2 · rápida']]]];
 function reglasHtml(r){r=reglasDe(r);
   if(!REGLAS_ABIERTAS)return `<h4>Reglas</h4><p class="note">${esClasica(r)?'<b>Clásicas:</b> ':''}${esc(reglasTxt(r))}. <button class="lnk" id="rg-abrir">Cambiar reglas</button></p>`;
   return `<h4>Reglas ${esClasica(r)?'<small class="note">clásicas</small>':'<button class="lnk" id="rg-clasicas">volver a las clásicas</button>'}</h4><div class="reglas-g">${OPC_REGLAS.map(([k,t,ops])=>`<div class="regla"><span>${t}</span><div class="seg">${ops.map(([v,n])=>`<button class="btn${r[k]===v?' on':''}" data-rg="${k}" data-v="${String(v)}">${n}</button>`).join('')}</div></div>`).join('')}</div>
@@ -879,7 +885,7 @@ function reglasHtml(r){r=reglasDe(r);
 function cablearReglas(get,set,repaint){
   const ab=$('rg-abrir');if(ab)ab.onclick=()=>{REGLAS_ABIERTAS=true;repaint();};
   const cl=$('rg-clasicas');if(cl)cl.onclick=()=>{set(reglasDe({}));repaint();};
-  document.querySelectorAll('#sheet [data-rg]').forEach(b=>b.onclick=()=>{const r={...get()},k=b.dataset.rg,v=b.dataset.v;r[k]=v==='true'?true:v==='false'?false:v;set(reglasDe(r));repaint();});}
+  document.querySelectorAll('#sheet [data-rg]').forEach(b=>b.onclick=()=>{const r={...get()},k=b.dataset.rg,v=b.dataset.v;r[k]=v==='true'?true:v==='false'?false:k==='fichas'?Number(v):v;set(reglasDe(r));repaint();});}
 function coloresHtml(sel){return `<div class="colores">${COLS.map(c=>`<button class="c-${c}${sel===c?' on':''}" data-col="${c}" aria-pressed="${sel===c}">${CNOM[c]}</button>`).join('')}</div>`;}
 /* v90 (pedido del 10/11: menús menos cargados): la entrada simple; la hoja completa de siempre es openNewFull (LUDO.openNew, para las pruebas). */
 function openNew(){
@@ -888,7 +894,8 @@ function openNew(){
   if(!BLQ_UI.entrada({juego:'ludo',arte:'🎲',lema:'Llevá tus cuatro fichas a casa',
     resumen:()=>{const n=CFG.bots+1;return [n===4&&CFG.eq?'2 contra 2':n+' jugadores',(CNOM[CFG.color]||CFG.color),DIFN[CFG.dif]||CFG.dif,esClasica(reglasDe(CFG.reglas))?'reglas clásicas':'reglas propias'].join(' · ');},
     jugarSub:'contra la compu',
-    jugar:nuevaCompu,amigos:openMesa,cambiar:openNewFull,
+    jugar:()=>nuevaCompu(),amigos:openMesa,cambiar:openNewFull,
+    atajos:[{texto:'⚡ Partida rápida',sub:'con 2 fichas',fn:()=>nuevaCompu(undefined,undefined,true)}],
     mas:[{texto:'👥 En este aparato',sub:'De 2 a 4, pasándose el celular',fn:openLocal}]}))openNewFull();
 }
 /* v92 · Configuración nueva (BLQ_UI.config). Mismas claves (ludo-bots, ludo-eq, ludo-color, ludo-dif, ludo-reglas). */
@@ -983,13 +990,13 @@ function nuevaLocal(){
 // En este aparato: «yo» es la persona a la que le toca (si le toca a la compu, queda la última persona que jugó).
 function yoLocal(){if(MODO!=='local'||!M)return;const q=quienJuega(M);if(q!==null&&M.tipos[q]==='humano')YO=q;}
 function empezarVista(){DICHOS={};CHIPS={};FIN_VISTO=null;AUTO1_ACC=-1;DADO_V=0;EV=null;VIS=null;MOSTRADO=-1;}
-function nuevaCompu(seed,cruce){
+function nuevaCompu(seed,cruce,rapida){   // v116: rapida = con 2 fichas, sin cambiar las reglas guardadas
   if(ON)netLeave();
   if(PAMPA_CRUCE&&!cruce&&PAMPA_CRUCE.cfg)CFG=PAMPA_CRUCE.cfg;PAMPA_CRUCE=cruce||null;   // v72: otra partida deja el cruce
   BOTTOK++;MODO='compu';YO=0;LIMITE=0;hideOver();closeSheet();empezarVista();
   const a=acct(),bn=botNombres(CFG.bots,[miNombre()]);
   PERFILES.length=0;PERFILES.push({a:a?a.avatar:'🙂',c:a?a.color:'#3b5866'});bn.forEach((_,i)=>PERFILES.push({a:AV_BOT[i]||'🤖',c:COL_BOT[i]||'#46555f'}));
-  M=nuevaPartida({nombres:[miNombre(),...bn],tipos:['humano',...bn.map(()=>'bot')],color:CFG.color,eq:CFG.eq&&CFG.bots===3,reglas:CFG.reglas,seed});
+  M=nuevaPartida({nombres:[miNombre(),...bn],tipos:['humano',...bn.map(()=>'bot')],color:CFG.color,eq:CFG.eq&&CFG.bots===3,reglas:rapida===true?{...reglasDe(CFG.reglas),fichas:2}:CFG.reglas,seed});
   refrescar();guardar();mostrar(E);seguir();
 }
 function openSide(h){$('side-panel').innerHTML=h;$('side').hidden=false;}
@@ -1021,6 +1028,7 @@ function salirPartida(){
 function openLog(){const L=(E&&E.log)||[];sheet('Lo que pasó',L.length?`<ol class="log">${L.slice().reverse().map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'<p>Todavía no pasó nada.</p>');}
 function openHelp(){
   sheet('Cómo se juega',`<p><b>De 2 a 4 jugadores.</b> Cada uno tiene cuatro fichas en su base. Gana el primero que lleva las cuatro a la meta, en el centro del tablero.</p>
+    <p><b>⚡ Partida rápida:</b> cada uno juega con dos fichas en vez de cuatro; dura menos de la mitad. Está en la entrada del juego y en «Reglas» (Fichas por jugador). No mueve el rango y da la mitad de experiencia.</p>
     <div class="demo-tab"><svg viewBox="-0.35 -0.35 15.7 15.7" aria-hidden="true">${(()=>{const g=GIRO;GIRO=0;const s=tableroSvg(COLS);GIRO=g;return s;})()}</svg></div>
     <h4>Salir</h4><p>Con un <b>6</b> sacás una ficha a tu salida (la casilla de tu color con la flecha). Si tenés todas en la base, tenés tres intentos para sacar.</p>
     <h4>Avanzar</h4><p>Tirás el dado y movés una ficha esa cantidad de casillas, en el sentido del reloj. Con un <b>6</b> tirás otra vez.</p>

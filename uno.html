@@ -106,6 +106,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* Elegir color del comodín */
 .pick{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,58px);gap:8px;padding:12px;border-radius:16px;background:#141b22;border:1px solid #3a4654;box-shadow:0 14px 30px rgba(0,0,0,.5);z-index:8}
 .pick[hidden]{display:none}
+.pick button.p7{grid-column:1/-1;height:auto;min-height:48px;background:#2a3640;font:700 15px system-ui;align-items:center;padding:6px 12px;gap:8px;text-shadow:none}.pick button.p7 small{font:600 12.5px system-ui;color:#b9c6cd}
 .pick p{grid-column:1/-1;margin:0 0 2px;text-align:center;font-weight:700;color:#e6ece6}
 .pick button{height:58px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:var(--cc);font:700 11px system-ui;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
 /* v101b · modo para daltónicos: la figura arriba del nombre, y texto oscuro sobre el amarillo */
@@ -251,7 +252,7 @@ html.bq-dalt .colorpill .bq-fig-ic{margin-right:4px}
 @media (orientation:landscape) and (max-height:440px){.ccard{padding:12px 16px 12px;gap:7px}.ccard .ic{font-size:26px;line-height:1}.ccard h3{margin:0}.ccard p{margin:0}}
 </style>
 <link rel="stylesheet" href="comun.23fc3472.css">
-<script src="comun.f93be9e0.js"></script>
+<script src="comun.9fa5b33e.js"></script>
 <script>(function(){var k='blq-comun-re';try{if(window.__BLQ_COMUN){sessionStorage.removeItem(k);return;}if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();return;}}catch(_){}addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b1019;color:#f3ead8;font:17px/1.4 system-ui,sans-serif';d.innerHTML='<b style="font-size:20px">No se pudo abrir del todo</b><span>Falta un archivo de la app. Revisá la conexión y probá de nuevo.</span><button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#E8B04A;color:#1b1206;font:700 17px system-ui">Probar de nuevo</button>';d.querySelector('button').onclick=function(){try{sessionStorage.removeItem(k);}catch(_){}location.reload();};document.body.appendChild(d);});})();</script>
 </head>
 <body>
@@ -307,7 +308,7 @@ function azar(){try{const c=globalThis.crypto;if(c&&c.getRandomValues){const u=n
 function mezclar(a,R){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));const x=a[i];a[i]=a[j];a[j]=x;}return a;}
 
 /* ───── Partida ─────
-   o: {nombres, tipos ('yo'|'humano'|'bot' por lugar), meta (puntos para ganar; 0 = una sola mano), apilar, especial (false: no se puede terminar con una especial), seed}
+   o: {nombres, tipos ('yo'|'humano'|'bot' por lugar), meta (puntos para ganar; 0 = una sola mano), apilar, especial (false: no se puede terminar con una especial), sc (v115: regla 7-0), seed}
    apilar (v67): false = no se apila · 'igual' = +2 sobre +2 y +4 sobre +4 · 'todo' = +2 y +4 mezclados (cualquiera sobre cualquiera).
    Las partidas viejas con apilar:true siguen como antes ('mixto': el +4 va sobre todo, el +2 sólo sobre otro +2). */
 const APILAR=['igual','todo','mixto'];
@@ -316,7 +317,7 @@ function nuevaPartida(o={}){
   const n=Math.max(2,Math.min(6,(o.nombres||[]).length||2)),conSemilla=!!(o.seed>>>0),seed=conSemilla?(o.seed>>>0):0;
   const id=Math.floor(azar()()*2**31).toString(36)+Math.floor(azar()()*2**31).toString(36);
   return {v:1,id,n,seed,nombres:(o.nombres||['Vos','La compu']).slice(0,n),tipos:(o.tipos||['yo','bot']).slice(0,n),
-    meta:[0,100,200,500].includes(o.meta)?o.meta:200,apilar:modoApilar(o.apilar),especial:o.especial!==false,puntos:Array(n).fill(0),mano:0,reparte:-1,
+    meta:[0,100,200,500].includes(o.meta)?o.meta:200,apilar:modoApilar(o.apilar),especial:o.especial!==false,sc:!!o.sc,puntos:Array(n).fill(0),mano:0,reparte:-1,
     H:null,fin:false,gano:null,acc:0,log:[],ultimo:null};
 }
 function anotar(M,t){M.log.push(t);if(M.log.length>80)M.log=M.log.slice(-80);}
@@ -395,6 +396,7 @@ function jugar(M,p,a){
     if(quedan===1&&!H.uno[p])H.olvido=p;     // se olvidó de decir «uno»: lo pueden cantar hasta que juegue el que sigue
     if(quedan!==1)H.uno[p]=false;
     if(quedan===0){aplicarEfecto(M,p,c,true);terminarMano(M,p);return null;}
+    if(M.sc)sieteCero(M,p,c,a);
     aplicarEfecto(M,p,c,false);return null;}
   return 'Acción desconocida.';
 }
@@ -405,6 +407,19 @@ function aplicarEfecto(M,p,c,ultima){const H=M.H,v=cVal(c);
     if(modoApilar(M.apilar)&&!ultima){H.pena+=k;pasarTurno(M,1);return;}
     const tot=k+(H.pena||0);H.pena=0;darCartas(M,q,tot);anotar(M,`${M.nombres[q]} roba ${tot} y pierde el turno.`);if(!ultima)pasarTurno(M,2);return;}
   if(!ultima)pasarTurno(M,1);}
+/* v115 · Regla 7-0 (opcional; decisión del usuario del 4/12). Con un 7 cambiás tus cartas con otro (a.con = cuántos lugares
+   más allá de vos, 1..n-1; si no viene o no vale, el que menos tiene). Con un 0 todas las manos pasan al que sigue en la ronda.
+   No corre si era tu última carta (ya ganaste). Después del cambio nadie queda «en falta» por el «uno»: el que quedó con una
+   la tiene a la vista de todos. Lo que se sabía de «le falta tal color» viaja con las cartas. */
+function sieteCero(M,p,c,a){const H=M.H,v=cVal(c),n=M.n;if(v!=='7'&&v!=='0')return;
+  H.falta=H.falta||Array.from({length:n},()=>[]);
+  if(v==='7'){let q=Number.isInteger(a.con)&&a.con>=1&&a.con<n?(p+a.con)%n:-1;
+    if(q<0){let b=1e9;for(let k=1;k<n;k++){const x=siguiente(M,p,k);if(H.manos[x].length<b){b=H.manos[x].length;q=x;}}}
+    [H.manos[p],H.manos[q]]=[H.manos[q],H.manos[p]];[H.falta[p],H.falta[q]]=[H.falta[q],H.falta[p]];
+    M.ultimo.a.con=q;anotar(M,`${M.nombres[p]} cambia sus cartas con ${M.nombres[q]}.`);}
+  else{const m=H.manos.slice(),f=H.falta.slice();for(let x=0;x<n;x++){const d=siguiente(M,x);H.manos[d]=m[x];H.falta[d]=f[x];}
+    M.ultimo.a.gira=1;anotar(M,'Con el 0, todas las manos pasan al que sigue.');}
+  for(let x=0;x<n;x++)H.uno[x]=H.manos[x].length===1;H.olvido=null;}
 function pasarTurno(M,k){const H=M.H;H.turno=siguiente(M,H.turno,k);}
 function terminarMano(M,p){const H=M.H;let pts=0;
   for(let q=0;q<M.n;q++)if(q!==p)for(const c of H.manos[q])pts+=puntosCarta(c);
@@ -416,14 +431,14 @@ function terminarMano(M,p){const H=M.H;let pts=0;
 /* ───── Lo que ve cada uno (girado: él es el 0) ───── */
 function estadoPara(M,p){
   const H=M.H,n=M.n,rel=q=>q===null||q===undefined?q:((q-p)%n+n)%n,rot=a=>a.map((_,i)=>a[(i+p)%n]);
-  const out={id:M.id,n,mano:M.mano,acc:M.acc,meta:M.meta,apilar:modoApilar(M.apilar),especial:M.especial!==false,nombres:rot(M.nombres),tipos:rot(M.tipos),puntos:rot(M.puntos),fin:M.fin,gano:rel(M.gano),log:M.log.slice(-30),
+  const out={id:M.id,n,mano:M.mano,acc:M.acc,meta:M.meta,apilar:modoApilar(M.apilar),especial:M.especial!==false,sc:!!M.sc,nombres:rot(M.nombres),tipos:rot(M.tipos),puntos:rot(M.puntos),fin:M.fin,gano:rel(M.gano),log:M.log.slice(-30),
     reparte:rel(M.reparte)};
   if(!H)return out;
   Object.assign(out,{mias:H.manos[p].slice(),cuantas:rot(H.manos.map(m=>m.length)),top:topPozo(M),pozo:H.pozo.slice(-4),mazo:H.mazo.length,color:H.color,dir:H.dir,
     turno:rel(H.turno),robo:H.robo&&H.robo.p===p?{c:H.robo.c}:(H.robo?{otro:rel(H.robo.p)}:null),olvido:rel(H.olvido),uno:rot(H.uno),pena:H.pena,
     finMano:H.fin?{gano:rel(H.gano),pts:H.pts}:null,acciones:acciones(M,p),
     falta:rot((H.falta||Array.from({length:n},()=>[])).map(x=>x.slice())),salieron:H.pozo.length});
-  const u=M.ultimo;out.ultimo=u?{p:rel(u.p),a:u.a.t==='cantar'?{t:'cantar',a:rel(u.a.a)}:{...u.a}}:null;
+  const u=M.ultimo;out.ultimo=u?{p:rel(u.p),a:u.a.t==='cantar'?{t:'cantar',a:rel(u.a.a)}:u.a.con!==undefined?{...u.a,con:rel(u.a.con)}:{...u.a}}:null;
   return out;
 }
 // Para la compu: sólo lo que ve (sus cartas, lo que hay arriba del pozo y cuántas tiene cada uno).
@@ -440,6 +455,7 @@ function vistaDe(M,p){return estadoPara(M,p);}
 // v81 («la compu es demasiado difícil»): contra un jugador promedio simulado, mano a mano, 2000 manos:
 // Fácil 55 % → 63 %, Normal 47 % → 53 % (se olvida más del «uno», te canta menos y se equivoca más). El UNO es mucha suerte:
 // más que eso no se puede sin que juegue sin sentido. Difícil queda igual (47 %).
+const SC_TXT='Con un 7 cambiás todas tus cartas con las de otro jugador. Con un 0, todas las manos pasan al que sigue en la ronda.';
 const NIVEL_UNO={facil:{uno:.35,cantar:.15,ruido:6,error:.18},normal:{uno:.72,cantar:.4,ruido:4,error:.2},dificil:{uno:.99,cantar:.9,ruido:.8,error:0}};
 function contarColores(mias){const k={r:0,a:0,v:0,z:0};for(const c of mias){const x=cCol(c);if(x)k[x]+=1+(/[SRD]/.test(cVal(c))?.3:0);}return k;}
 function colorPreferido(mias){const k=contarColores(mias);return COLORES.slice().sort((x,y)=>k[y]-k[x])[0];}
@@ -459,7 +475,10 @@ function decidir(V,nivel='normal',R=Math.random){
   if(!jug.length)return otro||{t:'robar'};
   const sig=V.dir===1?1:V.n-1,amenaza=V.cuantas[sig]<=2,alguien=V.cuantas.some((x,q)=>q>0&&x<=1),mias=V.mias;
   const col=colorPedir(V,mias,nivel,R),falSig=(V.falta||[])[sig]||[];
-  const pick=c=>{const a={t:'jugar',c};if(esComodin(c))a.color=col;return a;};
+  // v115 · 7-0: con quién cambia (el que menos tiene) y cuánto le conviene tirar un 7 o un 0
+  let con7=1;for(let k=2;k<V.n;k++)if(V.cuantas[k]<V.cuantas[con7])con7=k;
+  const ant=V.dir===1?V.n-1:1,gan70=c=>{if(!V.sc||mias.length<2)return 0;const v=cVal(c),me=mias.length-1;return v==='7'?me-V.cuantas[con7]:v==='0'?me-V.cuantas[ant]:0;};
+  const pick=c=>{const a={t:'jugar',c};if(esComodin(c))a.color=col;if(V.sc&&cVal(c)==='7'&&mias.length>1)a.con=con7;return a;};
   if(nivel==='facil'){const nc=jug.filter(a=>!esComodin(a.c));const lista=nc.length&&R()>.15?nc:jug;return pick(lista[Math.floor(R()*lista.length)].c);}
   if(R()<N.error)return pick(jug[Math.floor(R()*jug.length)].c);   // a veces no ve la mejor (como cualquiera)
   const pref=colorPreferido(mias.filter(c=>!esComodin(c)));
@@ -471,6 +490,7 @@ function decidir(V,nivel='normal',R=Math.random){
       if(!amenaza&&(v==='S'||v==='R'||v==='D'))s-=2;}       // las especiales, mejor guardarlas para cuando sirvan
     else if(cCol(c)===pref)s+=4;
     s+=puntosCarta(c)*.08;                               // sacarse de encima lo que más pesa
+    if(V.sc){const g=gan70(c);if(g)s+=g*(nivel==='dificil'?4:2.5);}   // 7-0: cambiar sólo si me deja con menos cartas
     if(amenaza&&(v==='D'||v==='X'||v==='S'||(v==='R'&&V.n>2)))s+=nivel==='dificil'?22:14;
     if(alguien&&nivel==='dificil'&&(v==='X'||v==='D'))s+=6;   // arriesga cuando alguien está por cerrar
     if(!amenaza&&(v==='D'||v==='X'))s-=nivel==='dificil'?3:0;
@@ -660,7 +680,7 @@ const SAVE='uno-partida-v1';
 const LSAVE='uno-local-partida-v1';   // v82: la partida «en este aparato» se guarda aparte (sólo en este aparato) para seguirla si se cierra la app
 let M=null;                 // la partida, cuando la manejo yo (contra la compu, o la mesa que armé en línea); yo soy el lugar 0
 let MODO='compu';           // 'compu' | 'host' | 'guest'
-let CFG={dif:ls.get('uno-dif')||'normal',bots:Math.max(1,Math.min(5,Number(ls.get('uno-bots'))||3)),meta:ls.get('uno-meta')!==null&&[0,100,200].includes(Number(ls.get('uno-meta')))?Number(ls.get('uno-meta')):200,apilar:(v=>v==='1'||v==='todo'?'todo':v==='igual'?'igual':false)(ls.get('uno-apilar')),especial:ls.get('uno-especial')!=='0'};
+let CFG={dif:ls.get('uno-dif')||'normal',bots:Math.max(1,Math.min(5,Number(ls.get('uno-bots'))||3)),meta:ls.get('uno-meta')!==null&&[0,100,200].includes(Number(ls.get('uno-meta')))?Number(ls.get('uno-meta')):200,apilar:(v=>v==='1'||v==='todo'?'todo':v==='igual'?'igual':false)(ls.get('uno-apilar')),especial:ls.get('uno-especial')!=='0',sc:ls.get('uno-sc')==='1'};
 let E=null;                 // lo que veo: siempre yo soy 0
 let BUSY=false,BOTTOK=0,FIN_VISTO=null,PEND_GUEST=false,LIMITE=0;
 const DIFN={facil:'Fácil',normal:'Normal',dificil:'Difícil'};
@@ -757,7 +777,7 @@ function renderFelt(){
   $('mazo').innerHTML=`${dorsoHtml()}${dorsoHtml()}${dorsoHtml()}<button class="mazo-btn${puedoRobar?' can':''}" id="b-mazo" aria-label="Robar una carta" ${puedoRobar?'':'disabled'}></button><span class="mazo-n"><b>${E.mazo}</b><span class="mn-t"> en el mazo</span></span>`;
   const p=E.pozo||[E.top],n=p.length;
   $('pozo').innerHTML=p.slice(-3).map((c,i,a)=>cartaHtml(c,i===a.length-1?'':(i===a.length-2?'p2':'p1'))).join('')+`<span class="colorpill" style="--cc:${CCOL[E.color]}"><i></i>${DAL?BLQ_DALT.icono(E.color,14):''}${esComodin(E.top)?'Pidieron '+CNOM[E.color]:'Va '+CNOM[E.color]}</span>`;
-  $('dir').innerHTML=`${flecha(E.dir)}<span>${E.dir===1?'Para la izquierda':'Para la derecha'}</span>`;
+  $('dir').innerHTML=`${flecha(E.dir)}<span>${E.dir===1?'Para la izquierda':'Para la derecha'}${E.sc?' · regla 7-0':''}</span>`;
   const pe=$('pena');if(E.pena>0){pe.hidden=false;pe.textContent=`+${E.pena} acumulado`;}else pe.hidden=true;
   $('b-mazo').onclick=()=>jugarYo({t:'robar'});
 }
@@ -777,7 +797,9 @@ function renderMe(nueva=false){
   hand.querySelectorAll('.card').forEach(el=>el.onclick=()=>{const c=el.dataset.c;
     if(MODO==='guest'&&PEND_GUEST){toast('Un momento: esperando a la mesa…');return;}
     if(!puedo('jugar',c)){toast(motivoNo(c));return;}
-    if(esComodin(c)){openPick(c);return;}jugarYo({t:'jugar',c});});
+    if(esComodin(c)){openPick(c);return;}
+    if(E.sc&&cVal(c)==='7'&&mias.length>1){if(E.n>2){openPick7(c);return;}jugarYo({t:'jugar',c,con:1});return;}
+    jugarYo({t:'jugar',c});});
   if(E.fin||E.finMano)return;
   // Estado
   const q=E.turno,quien=q===0?'Te toca':`Juega ${esc(E.nombres[q])}`;
@@ -787,7 +809,7 @@ function renderMe(nueva=false){
   let b='';
   if(puedo('uno'))b+=`<button class="act uno${mias.length<=2?' pulse':''}" id="a-uno">¡UNO!</button>`;
   const can=(E.acciones||[]).find(a=>a.t==='cantar');
-  if(can)b+=`<button class="act uno" id="a-cantar">¡${esc(E.nombres[can.a])} no dijo uno!</button>`;
+  if(can)b+=`<button class="act uno" id="a-cantar">¡${esc(E.nombres[E.olvido]||'Alguien')} no dijo uno!</button>`;
   if(mio&&puedo('robar'))b+=`<button class="act" id="a-robar">Robar${E.pena>0?' '+E.pena:''}</button>`;
   if(mio&&puedo('pasar'))b+=`<button class="act ghost" id="a-pasar">Pasar</button>`;
   if(!b)b='<span class="note" style="align-self:center;color:#9aa6ad">'+(mias.length===2&&!(E.uno||[])[0]?'Si te queda una, apretá «¡UNO!»':'&nbsp;')+'</span>';
@@ -813,6 +835,8 @@ function motivoNo(c){
 }
 function openPick(c){const p=$('pick');p.innerHTML=`<p>¿Qué color pedís?</p>${COLORES.map(k=>`<button style="--cc:${CCOL[k]}" data-k="${k}">${DAL?BLQ_DALT.icono(k,18)+' ':''}${CNOM[k]}</button>`).join('')}`;p.hidden=false;
   p.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{p.hidden=true;jugarYo({t:'jugar',c,color:b.dataset.k});});}
+function openPick7(c){const p=$('pick');p.innerHTML=`<p>¿Con quién cambiás las cartas?</p>${E.nombres.map((nm,k)=>k?`<button class="p7" data-con="${k}">${esc(nm)} <small>${E.cuantas[k]} ${E.cuantas[k]===1?'carta':'cartas'}</small></button>`:'').join('')}`;p.hidden=false;
+  p.querySelectorAll('[data-con]').forEach(b=>b.onclick=()=>{p.hidden=true;jugarYo({t:'jugar',c,con:Number(b.dataset.con)});});}
 function closePick(){$('pick').hidden=true;}
 document.addEventListener('pointerdown',e=>{const p=$('pick');if(!p.hidden&&!p.contains(e.target)&&!e.target.closest('#hand'))p.hidden=true;});
 // Lo que dice cada uno (un globo arriba de su lugar o arriba de tu mano)
@@ -871,7 +895,9 @@ function anunciarUltimo(desde){const u=E&&E.ultimo;if(!u)return;lgJugada();
   const q=u.p,a=u.a;
   // Quién recibió cartas desde el dibujo anterior (robó, o le tiraron un +2/+4, o le cantaron el «uno»)
   const mas=ANT&&ACT&&ANT.k===ACT.k?ACT.cuantas.map((x,i)=>x-(ANT.cuantas[i]||0)):[];
-  mas.forEach((d,i)=>{if(d>0)robarVuela(i,d);});
+  const cambio=a.t==='jugar'&&(a.con!==undefined||a.gira);
+  if(!cambio)mas.forEach((d,i)=>{if(d>0)robarVuela(i,d);});
+  if(cambio){setTimeout(()=>{if(!E)return;sfx('reversa');toast(a.gira?'🔄 Salió un 0: todas las manos pasan al que sigue':q===0?`🔁 Cambiaste tus cartas con ${esc(E.nombres[a.con])}`:a.con===0?`🔁 ${esc(E.nombres[q])} te cambió las cartas`:`🔁 ${esc(E.nombres[q])} cambió sus cartas con ${esc(E.nombres[a.con])}`);},FAST?0:350);}
   if(a.t==='jugar'){volar(desde,a.c);const v=cVal(a.c);sfx(v==='X'||v==='D'?'mas':v==='S'?'salta':v==='R'?'reversa':v==='W'?'comodin':'carta');
     if(v==='X'||v==='D'){mas.forEach((d,i)=>{if(d>=2&&i!==q)golpe(i,d);});}
     if(v==='X'||v==='D'||v==='S'||v==='R'||v==='W'){const t=v==='X'?`+4 · ${CNOM[a.color]}`:v==='W'?`Comodín · ${CNOM[a.color]}`:v==='D'?'+2':v==='S'?'¡Salta!':'¡Reversa!';if(q!==0)dicho(q,t);}}
@@ -1012,7 +1038,7 @@ function openNewFull(){
   const rk=()=>window.RANGOS?RANGOS.isRanked('uno'):null,ap=()=>{const m=CFG.apilar;return m===true||m==='mixto'?'todo':m||'no';};
   const hoyD=()=>ls.json(DIA_KEY,{})[fechaAR()];
   BLQ_UI.config({juego:'uno',titulo:'Partida nueva',hojaJuego:true,
-    resumen:()=>[(CFG.bots+1)+' en la mesa','compu '+(DIFN[CFG.dif]||CFG.dif).toLowerCase(),CFG.meta?'a '+CFG.meta:'una mano',ap()==='no'?'sin apilar':ap()==='igual'?'apilar igual':'apilar todo',rk()===null?'':rk()?'por el rango':'amistosa'].filter(Boolean).join(' · '),
+    resumen:()=>[(CFG.bots+1)+' en la mesa','compu '+(DIFN[CFG.dif]||CFG.dif).toLowerCase(),CFG.meta?'a '+CFG.meta:'una mano',ap()==='no'?'sin apilar':ap()==='igual'?'apilar igual':'apilar todo',CFG.sc?'con 7-0':'',rk()===null?'':rk()?'por el rango':'amistosa'].filter(Boolean).join(' · '),
     grupos:[
       {titulo:'La mesa',campos:[
         {id:'bots',etiqueta:'Cuántos de la compu',tipo:'seg',dato:'bots',valor:()=>CFG.bots,opciones:[1,2,3,4,5].map(k=>({v:k,t:String(k)})),
@@ -1029,6 +1055,9 @@ function openNewFull(){
         {id:'esp',etiqueta:'Terminar con especial',tipo:'seg',dato:'esp',valor:()=>CFG.especial?1:0,opciones:[{v:1,t:'Sí'},{v:0,t:'No'}],
           alCambiar:v=>{CFG.especial=v===1;ls.set('uno-especial',CFG.especial?'1':'0');},
           ayuda:v=>v?'Se puede ganar tirando como última carta un salta, reversa, +2 o comodín.':'Si tu última carta es un salta, reversa, +2 o comodín, robás.'},
+        {id:'sc',etiqueta:'Regla 7-0',tipo:'seg',dato:'sc',valor:()=>CFG.sc?1:0,opciones:[{v:0,t:'No'},{v:1,t:'Sí',sub:'cambio de manos'}],
+          alCambiar:v=>{CFG.sc=v===1;ls.set('uno-sc',CFG.sc?'1':'0');},
+          ayuda:v=>v?SC_TXT:'Los 7 y los 0 son cartas comunes.'},
         {id:'rk',etiqueta:'Partida',tipo:'seg',dato:'rk',visible:()=>rk()!==null,valor:()=>rk()?1:0,opciones:[{v:1,t:'Por el rango',sub:'mueve tu rango'},{v:0,t:'Amistosa',sub:'sin rango'}],
           alCambiar:v=>{RANGOS.setRanked('uno',v===1);}}]}],
     jugar:{texto:'Jugar así',sub:'contra la compu',id:'nw-go',fn:()=>{closeSheet();nuevaCompu();}},
@@ -1043,6 +1072,8 @@ function openNewFull0(){
     ${reglasApilarHtml(CFG.apilar)}
     <h4>Terminar con especial</h4><div class="seg"><button class="btn${CFG.especial?' on':''}" data-esp="1">Sí</button><button class="btn${CFG.especial?'':' on'}" data-esp="0">No</button></div>
     <p class="note">${CFG.especial?'Se puede ganar tirando como última carta un salta, reversa, +2 o comodín.':'La última carta no puede ser un salta, reversa, +2 ni comodín: si te queda una así, robás.'}</p>
+    <h4>Regla 7-0</h4><div class="seg"><button class="btn${CFG.sc?'':' on'}" data-sc="0">No</button><button class="btn${CFG.sc?' on':''}" data-sc="1">Sí</button></div>
+    <p class="note">${CFG.sc?SC_TXT:'Los 7 y los 0 son cartas comunes.'}</p>
     ${rk!==null?`<h4>Partida</h4><div class="seg"><button class="btn${rk?' on':''}" data-rk="1">Por el rango</button><button class="btn${rk?'':' on'}" data-rk="0">Amistosa</button></div>`:''}`;
     const res=[CFG.meta?'A '+CFG.meta:'Una mano',!ap?'Sin apilar':ap==='igual'?'Apilar igual':'Apilar todo',rk===null?'':rk?'Ranked':'Amistosa'];
     sheet('Partida nueva',`<h4>Contra quién</h4><div class="seg"><button class="btn on" id="nw-compu">🤖 La compu</button><button class="btn" id="nw-amigo">🌐 En línea</button><button class="btn" id="nw-local">👥 En este aparato</button></div>
@@ -1057,6 +1088,7 @@ function openNewFull0(){
     document.querySelectorAll('#sheet [data-meta]').forEach(b=>b.onclick=()=>{CFG.meta=Number(b.dataset.meta);ls.set('uno-meta',String(CFG.meta));paint();});
     document.querySelectorAll('#sheet [data-ap]').forEach(b=>b.onclick=()=>{CFG.apilar=b.dataset.ap==='no'?false:b.dataset.ap;ls.set('uno-apilar',CFG.apilar||'0');paint();});
     document.querySelectorAll('#sheet [data-esp]').forEach(b=>b.onclick=()=>{CFG.especial=b.dataset.esp==='1';ls.set('uno-especial',CFG.especial?'1':'0');paint();});
+    document.querySelectorAll('#sheet [data-sc]').forEach(b=>b.onclick=()=>{CFG.sc=b.dataset.sc==='1';ls.set('uno-sc',CFG.sc?'1':'0');paint();});
     document.querySelectorAll('#sheet [data-rk]').forEach(b=>b.onclick=()=>{RANGOS.setRanked('uno',b.dataset.rk==='1');paint();});
     $('nw-amigo').onclick=()=>{closeSheet();openMesa();};$('nw-dia').onclick=()=>{closeSheet();manoDia();};$('nw-local').onclick=openLocal;
     $('nw-go').onclick=()=>{closeSheet();nuevaCompu();};};
@@ -1098,7 +1130,7 @@ function nuevaLocal(){
   const bn=botNombres(n,Array.from({length:n},(_,i)=>nomLocal(i)));
   const AVL=['🙂','😎','🤠','🧉','🦄','🐸'],COLL=['#3b5866','#6b4a8a','#7a5a2a','#2f6b4f','#7a3a55','#3f5a45'];
   PERFILES.length=0;tipos.forEach((t,i)=>PERFILES.push(t==='bot'?{a:['🤖','🦉','🦊','🐢','🦜'][i%5],c:'#46555f'}:{a:AVL[i],c:COLL[i]}));
-  M=nuevaPartida({nombres:tipos.map((t,i)=>t==='bot'?bn[i]:nomLocal(i)),tipos,meta:CFG.meta,apilar:CFG.apilar,especial:CFG.especial});repartir(M);sfx('repartir');
+  M=nuevaPartida({nombres:tipos.map((t,i)=>t==='bot'?bn[i]:nomLocal(i)),tipos,meta:CFG.meta,apilar:CFG.apilar,especial:CFG.especial,sc:CFG.sc});repartir(M);sfx('repartir');
   const q=quienJuega(M);if(q!==null&&M.tipos[q]!=='bot')YO=q;
   refrescar();guardar();render();
   if(tipos.filter(t=>t!=='bot').length>1&&q!==null&&M.tipos[q]!=='bot')cortina(q);else seguir();
@@ -1117,7 +1149,7 @@ function nuevaCompu(seed){
   BOTTOK++;MODO='compu';YO=0;FIN_VISTO=null;LIMITE=0;DICHOS={};hideOver();closeSheet();
   const a=acct(),bn=botNombres(CFG.bots,[miNombre()]);
   PERFILES.length=0;PERFILES.push({a:a?a.avatar:'🙂',c:a?a.color:'#3b5866'});bn.forEach((_,i)=>PERFILES.push({a:['🤖','🦉','🦊','🐢','🦜'][i]||'🤖',c:['#46555f','#5a4a3a','#6a3f35','#3f5a45','#4a3f60'][i]||'#46555f'}));
-  M=nuevaPartida({nombres:[miNombre(),...bn],tipos:['humano',...bn.map(()=>'bot')],meta:CFG.meta,apilar:CFG.apilar,especial:CFG.especial,seed});repartir(M);sfx('repartir');refrescar();guardar();render();seguir();
+  M=nuevaPartida({nombres:[miNombre(),...bn],tipos:['humano',...bn.map(()=>'bot')],meta:CFG.meta,apilar:CFG.apilar,especial:CFG.especial,sc:CFG.sc,seed});repartir(M);sfx('repartir');refrescar();guardar();render();seguir();
 }
 function openSide(h){$('side-panel').innerHTML=h;$('side').hidden=false;}
 function closeSide(){$('side').hidden=true;}
@@ -1155,6 +1187,7 @@ function openHelp(){
     <h4>Las especiales</h4><ul><li><b>Salta:</b> el que sigue pierde el turno.</li><li><b>Reversa:</b> cambia el sentido (de a dos, es como un salta).</li><li><b>+2:</b> el que sigue roba 2 y pierde el turno.</li><li><b>Comodín:</b> pedís color.</li><li><b>+4:</b> pedís color y el que sigue roba 4 y pierde el turno. Acá se puede tirar siempre.</li></ul>
     <h4>¡UNO!</h4><p>Cuando te va a quedar una sola carta, apretá <b>¡UNO!</b> (antes o justo después de tirar). Si te olvidás y alguien te canta antes de que juegue el que sigue, robás 2.</p>
     <h4>Puntos</h4><p>Números: lo que dicen. Salta, reversa y +2: 20. Comodines: 50. Se juega a 100, a 200 o a una sola mano.</p>
+    <h4>Regla 7-0 (opcional)</h4><p>Se prende en «Más reglas». Con un <b>7</b> cambiás todas tus cartas con las de otro jugador (de a más de dos, elegís con quién). Con un <b>0</b>, todas las manos pasan al que sigue en la ronda. Si el 7 o el 0 era tu última carta, ganás igual.</p>
     <h4>Ojo: el +2 no es un 2</h4><p>Un +2 va sobre su color o sobre otro +2; un 2 común va sobre su color o sobre otro 2. Si tocás una carta que no va, el juego te dice por qué.</p>
     <p class="note">Con amigos: cada uno tiene 25 segundos por turno (si no, roba solo). Los lugares que falten los juega la compu, que nunca ve tus cartas. Con «Apilar»: «Igual sobre igual» deja tirar otro +2 sobre un +2 y otro +4 sobre un +4; «Mezclados», cualquiera de los dos sobre cualquiera; el que no tiene roba todo junto. Con «Terminar con especial: No», la última carta no puede ser un salta, reversa, +2 ni comodín. Las reglas las elige el que arma la mesa.</p>
     <button class="btn go" id="h-ok">Entendido</button>`);$('h-ok').onclick=closeSheet;
@@ -1217,7 +1250,7 @@ function relevoEnviar(){
   const i=RECON.elegirSuplente(ON.mesa.lugares,YO);if(i<0)return;const L=ON.mesa.lugares[i];
   if(SUP.i!==i||SUP.nom!==L.usuario){SUP={i,nom:L.usuario};netSend({t:'relevo',sup:L.usuario});}
   const m=ON.mesa;
-  sendCh(L.ch,{t:'sup',S:{M,yo:YO,host:yoPerfil(),perf:PERFILES,mesa:{id:m.id,n:m.n,meta:m.meta,apilar:m.apilar,especial:m.especial,lugares:m.lugares.map(x=>({tipo:x.tipo,usuario:x.usuario||'',avatar:x.avatar,color:x.color,hasta:x.hasta||0}))}}});
+  sendCh(L.ch,{t:'sup',S:{M,yo:YO,host:yoPerfil(),perf:PERFILES,mesa:{id:m.id,n:m.n,meta:m.meta,apilar:m.apilar,especial:m.especial,sc:!!m.sc,lugares:m.lugares.map(x=>({tipo:x.tipo,usuario:x.usuario||'',avatar:x.avatar,color:x.color,hasta:x.hasta||0}))}}});
   // si este aparato se cierra, al volver a abrir busca la mesa en manos del suplente
   try{RECON.recordar('uno',{mesa:m.id,host:L.usuario,seat:YO,rol:'ex'});}catch(_){}
 }
@@ -1228,7 +1261,7 @@ function tomarMesa(o){
   const me=yoPerfil(),viejo=S.yo,hostNom=S.host&&S.host.usuario||o.host.usuario,seat=o.seat;
   BOTTOK++;M=S.M;YO=seat;MODO='host';PEND_GUEST=false;PERFILES.length=0;(S.perf||[]).forEach(p=>PERFILES.push(p));
   const lug=S.mesa.lugares.map(x=>({tipo:x.tipo==='yo'?'humano':x.tipo,usuario:x.usuario,avatar:x.avatar,color:x.color,hasta:x.hasta}));
-  ON={role:'host',state:'juego',mesa:{id:S.mesa.id,n:S.mesa.n,meta:S.mesa.meta,apilar:S.mesa.apilar,especial:S.mesa.especial,lugares:lug},relevo:1};
+  ON={role:'host',state:'juego',mesa:{id:S.mesa.id,n:S.mesa.n,meta:S.mesa.meta,apilar:S.mesa.apilar,especial:S.mesa.especial,sc:!!S.mesa.sc,lugares:lug},relevo:1};
   lug[YO]={tipo:'yo',usuario:me.usuario,avatar:me.avatar,color:me.color};M.tipos[YO]='humano';
   SUP={i:-1,nom:''};try{RECON.olvidar('uno');}catch(_){}
   lug.forEach((L,i)=>{if(i===YO||i>=M.n||!L.usuario||(L.tipo!=='humano'&&L.tipo!=='ausente'))return;const nom=L.usuario;
@@ -1250,14 +1283,14 @@ function relevoVigilar(){
       SUP={i:-1,nom:''};toast(`🔁 La mesa siguió con ${esc(sup)}: volvés como jugador.`);ON=null;acceptInvite(inv,true);}});
 }
 function mesaVista(s){// lo que ve un invitado en la espera
-  const m=ON.mesa;return {id:m.id,n:m.n,meta:m.meta,apilar:m.apilar,especial:m.especial!==false,host:(m.lugares[YO]||m.lugares[0]).usuario,lugares:m.lugares.map((L,i)=>({tipo:L.tipo,usuario:L.usuario||'',avatar:L.avatar||'',color:L.color||'',vos:i===s}))};}
+  const m=ON.mesa;return {id:m.id,n:m.n,meta:m.meta,apilar:m.apilar,especial:m.especial!==false,sc:!!m.sc,host:(m.lugares[YO]||m.lugares[0]).usuario,lugares:m.lugares.map((L,i)=>({tipo:L.tipo,usuario:L.usuario||'',avatar:L.avatar||'',color:L.color||'',vos:i===s}))};}
 function enviarMesa(){if(!ON||ON.role!=='host')return;ON.mesa.lugares.forEach((L,s)=>{if(s&&L.ch)sendCh(L.ch,{t:'mesa',mesa:mesaVista(s)});});renderOnline();if(LOBBY)drawLobby();}
 
 /* ── Armar la mesa (el que invita) ──
    v67: en tres pasos, como pidió el usuario: «En línea» → «Reglas» → «Invitar amigos» → «Iniciar partida».
    Mientras se espera, la mesa ya tiene su charla (el mismo chat de la mesa). */
 let LOBBY=false,PASO='reglas';
-function nuevaMesaObj(){const me=yoPerfil();return {id:Math.random().toString(36).slice(2,10),n:Math.max(2,Math.min(MAX_LUG,Number(ls.get('uno-mesa-n'))||4)),meta:CFG.meta,apilar:CFG.apilar,especial:CFG.especial,
+function nuevaMesaObj(){const me=yoPerfil();return {id:Math.random().toString(36).slice(2,10),n:Math.max(2,Math.min(MAX_LUG,Number(ls.get('uno-mesa-n'))||4)),meta:CFG.meta,apilar:CFG.apilar,especial:CFG.especial,sc:!!CFG.sc,
   lugares:[{tipo:'yo',usuario:me.usuario,avatar:me.avatar,color:me.color}].concat(Array.from({length:MAX_LUG-1},()=>({tipo:'libre'})))};}
 function openMesa(){
   const a=acct();
@@ -1278,7 +1311,7 @@ function lugarHtml(L,i,n,sinX=false){
   return `<div class="lugar bot">${avHtml('🤖','#46555f')}<div><b>Lugar libre</b><small>Si nadie se sienta, juega la compu</small></div></div>`;}
 function pasosHtml(p){const L=[['reglas','Reglas'],['invitar','Invitar'],['empezar','Iniciar']],k=L.findIndex(x=>x[0]===p);
   return `<ol class="pasos">${L.map((x,i)=>`<li class="${i<k?'ok':i===k?'on':''}"><i>${i<k?'✓':i+1}</i>${x[1]}</li>`).join('')}</ol>`;}
-function reglasResumen(m){return `${m.meta?'A '+m.meta:'Una mano'} · ${apilarTxt(m.apilar)} · ${m.especial===false?'no se puede terminar con una especial':'se puede terminar con una especial'}`;}
+function reglasResumen(m){return `${m.meta?'A '+m.meta:'Una mano'} · ${apilarTxt(m.apilar)} · ${m.especial===false?'no se puede terminar con una especial':'se puede terminar con una especial'}${m.sc?' · con regla 7-0':''}`;}
 // Lista chica para invitar: primero tus amigos y los conectados; al resto lo encontrás buscando por nombre.
 function genteParaInvitar(){const a=acct(),me=a?a.usuario.toLowerCase():'',q=UIQ.q.trim().toLowerCase();
   let am=[];try{if(window.CHAT&&typeof CHAT.amigos==='function')am=(CHAT.amigos()||[]).map(x=>String(x.usuario||x).toLowerCase());}catch(_){}
@@ -1307,6 +1340,8 @@ function drawLobby(){
       ${reglasApilarHtml(m.apilar)}
       <h4>Terminar con especial</h4><div class="seg"><button class="btn${m.especial!==false?' on':''}" data-esp="1">Sí</button><button class="btn${m.especial===false?' on':''}" data-esp="0">No</button></div>
       <p class="note">${m.especial===false?'La última carta no puede ser un salta, reversa, +2 ni comodín: si te queda una así, robás.':'Se puede ganar tirando como última carta un salta, reversa, +2 o comodín.'}</p>
+      <h4>Regla 7-0</h4><div class="seg"><button class="btn${m.sc?'':' on'}" data-sc="0">No</button><button class="btn${m.sc?' on':''}" data-sc="1">Sí</button></div>
+      <p class="note">${m.sc?SC_TXT:'Los 7 y los 0 son cartas comunes.'}</p>
       ${window.RANGOS?`<h4>Partida</h4><div class="seg"><button class="btn${RANGOS.isRanked('uno')?' on':''}" data-rk="1">Por el rango</button><button class="btn${RANGOS.isRanked('uno')?'':' on'}" data-rk="0">Amistosa</button></div>`:''}
       <div class="row pie"><button class="btn" id="ms-x">‹ Volver</button><button class="btn go" id="ms-sig">Invitar amigos</button></div>`);
   }else{
@@ -1327,6 +1362,7 @@ function drawLobby(){
   document.querySelectorAll('#sheet [data-meta]').forEach(b=>b.onclick=()=>{m.meta=Number(b.dataset.meta);CFG.meta=m.meta;ls.set('uno-meta',String(m.meta));enviarMesa();});
   document.querySelectorAll('#sheet [data-ap]').forEach(b=>b.onclick=()=>{m.apilar=b.dataset.ap==='no'?false:b.dataset.ap;CFG.apilar=m.apilar;ls.set('uno-apilar',m.apilar||'0');enviarMesa();});
   document.querySelectorAll('#sheet [data-esp]').forEach(b=>b.onclick=()=>{m.especial=b.dataset.esp==='1';CFG.especial=m.especial;ls.set('uno-especial',m.especial?'1':'0');enviarMesa();});
+  document.querySelectorAll('#sheet [data-sc]').forEach(b=>b.onclick=()=>{m.sc=b.dataset.sc==='1';CFG.sc=m.sc;ls.set('uno-sc',m.sc?'1':'0');enviarMesa();});
   document.querySelectorAll('#sheet [data-rk]').forEach(b=>b.onclick=()=>{RANGOS.setRanked('uno',b.dataset.rk==='1');drawLobby();});
   {const lb=document.querySelector('#sheet [data-link-inv]');if(lb)lb.onclick=()=>invitarALugar({...CHAT.LINK});}
   const cablearLista=()=>{document.querySelectorAll('#ms-ul button[data-u]').forEach(b=>b.onclick=()=>{const u=(UIQ.users||[]).find(x=>x.usuario===b.dataset.u);if(u)invitarALugar(u);});
@@ -1456,7 +1492,7 @@ function empezarMesa(){
 
   L.forEach((x,i)=>{if(x.tipo==='libre'||x.tipo==='ausente'){nombres.push(x.tipo==='ausente'?x.usuario:bn[b]);tipos.push('bot');PERFILES.push({a:['🤖','🦉','🦊','🐢','🦜'][b]||'🤖',c:['#46555f','#5a4a3a','#6a3f35','#3f5a45','#4a3f60'][b]||'#46555f'});b++;}
     else{nombres.push(x.usuario);tipos.push('humano');PERFILES.push({a:x.avatar||'🙂',c:x.color||'#3b5866'});}});
-  M=nuevaPartida({nombres,tipos,meta:m.meta,apilar:m.apilar,especial:m.especial!==false});repartir(M);sfx('repartir');refrescar();render();renderOnline();enviarEstados();seguir();
+  M=nuevaPartida({nombres,tipos,meta:m.meta,apilar:m.apilar,especial:m.especial!==false,sc:!!m.sc});repartir(M);sfx('repartir');refrescar();render();renderOnline();enviarEstados();seguir();
 }
 function otraMesa(){if(!ON||ON.role!=='host'){openNew();return;}
   if(!ON.mesa.lugares.some(L=>L.tipo==='humano')){toast('Ya no queda nadie conectado: jugás con la compu.');}
@@ -1648,7 +1684,7 @@ function esperarInvitacion(){
   ls.set('bloques-ultimo-juego','uno');ls.set('bloques-hub-v1','1');
   const hash=location.hash;if(hash){try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}}
   const saved=ls.json(SAVE,null),pcr=/[#&]pampa-cruce=(\d+)&duelo=([\w-]+)/.exec(hash);   // v69: un cruce de La Gran Pampa
-  if(pcr){PAMPA_CRUCE={seed:Number(pcr[1]),duelo:pcr[2]};CFG={...CFG,dif:'normal',bots:1,meta:0,apilar:false,especial:true};mesaVacia();nuevaCompu(PAMPA_CRUCE.seed);setTimeout(()=>toast('⚔️ Cruce de La Gran Pampa: una mano de UnoAR contra la compu (el mismo mazo que tu rival)'),500);}
+  if(pcr){PAMPA_CRUCE={seed:Number(pcr[1]),duelo:pcr[2]};CFG={...CFG,dif:'normal',bots:1,meta:0,apilar:false,especial:true,sc:false};mesaVacia();nuevaCompu(PAMPA_CRUCE.seed);setTimeout(()=>toast('⚔️ Cruce de La Gran Pampa: una mano de UnoAR contra la compu (el mismo mazo que tu rival)'),500);}
   else if(guardadaLocal()&&(!(saved&&saved.M&&saved.M.v===1&&saved.M.H&&!saved.M.fin)||(guardadaLocal().t||0)>(saved.t||0))){mesaVacia();if(!aceptando())ofrecerLocal(guardadaLocal(),saved&&saved.M&&saved.M.v===1&&saved.M.H&&!saved.M.fin?saved:null);}   // v82
   else if(saved&&saved.M&&saved.M.v===1&&saved.M.H&&!saved.M.fin){M=saved.M;YO=saved.yo|0;CFG={...CFG,...(saved.cfg||{})};PERFILES.length=0;(saved.perf||[]).forEach(p=>PERFILES.push(p));MODO='compu';refrescar();render();if(M.H.fin)mostrarFinMano();else seguir();}
   else{mesaVacia();if(!/^#(invitar|amigos|mesa)/.test(hash)&&!aceptando()){if(!ls.get('uno-ayuda')){ls.set('uno-ayuda','1');if(window.BLQ_UI)BLQ_UI.comoSeJuega({juego:'uno',alCerrar:openNew,alCompletas:()=>{AYUDA1=true;openHelp();}});else{AYUDA1=true;openHelp();}}else openNew();}}

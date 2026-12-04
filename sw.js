@@ -5,14 +5,14 @@
    próxima apertura, baja todo lo nuevo en segundo plano y desde la apertura siguiente ya se usa lo nuevo.
    · Nada se borra hasta que lo nuevo está guardado: si algo no se pudo bajar, se conserva la copia anterior.
    · Las partidas, el progreso y lo que se juega en línea no pasan por acá (eso va a la planilla). */
-const CACHE='bloques-v104';
-const HUELLA='a3ca3652235f';           // la pone armar.py: cambia si cambia cualquier página
+const CACHE='bloques-v121';
+const HUELLA='c93fcf42ef14';           // la pone armar.py: cambia si cambia cualquier página
 const ARTE='estancia-arte-v74';   // aparte: no se borra con cada versión (cambia sólo si cambia el arte)
 // v100 · Los dibujos de FortinAR y los de cada juego (para la imagen de compartir) también van aparte: su nombre lleva la huella
 // de esos dibujos, así una versión nueva no obliga a bajarlos de nuevo (FortinAR son 3,4 MB) y siguen andando sin señal.
 const DIBUJOS='bloques-dibujos-aa4a34f5';
 const JUEGOS_ARTE=['./juegos_arte/ajedrez.svg','./juegos_arte/bloquear.svg','./juegos_arte/buscaminas.svg','./juegos_arte/estancia.webp','./juegos_arte/fortinar.webp','./juegos_arte/invasores.svg','./juegos_arte/laberinto.svg','./juegos_arte/ludo.svg','./juegos_arte/marcar.webp','./juegos_arte/pampa.webp','./juegos_arte/poblar.svg','./juegos_arte/pool.svg','./juegos_arte/solitario.svg','./juegos_arte/sudoku.svg','./juegos_arte/truco.svg','./juegos_arte/uno.svg'];
-const FILES=['./','./index.html','./sonidos.html','./poblar.html','./estancia.html','./pampa.html','./truco.html','./uno.html','./ludo.html','./ajedrez.html','./pool.html','./sudoku.html','./solitario.html','./buscaminas.html','./laberinto.html','./invasores.html','./marcar.html','./fortinar.html','./comun.23fc3472.css','./comun.f93be9e0.js','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./fuentes/bricolage-800.woff2','./fuentes/atkinson-400.woff2','./fuentes/atkinson-700.woff2'];
+const FILES=['./','./index.html','./sonidos.html','./poblar.html','./estancia.html','./pampa.html','./truco.html','./uno.html','./ludo.html','./ajedrez.html','./pool.html','./sudoku.html','./solitario.html','./buscaminas.html','./laberinto.html','./invasores.html','./marcar.html','./fortinar.html','./comun.23fc3472.css','./comun.9fa5b33e.js','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./fuentes/bricolage-800.woff2','./fuentes/atkinson-400.woff2','./fuentes/atkinson-700.woff2'];
 const COMUN_RE=/comun\.[0-9a-f]{8}\.(?:css|js)/g, ES_COMUN=/\/comun\.[0-9a-f]{8}\.(?:css|js)$/;
 async function deAntes(req){   // una copia guardada por una versión anterior (antes de borrarla)
   for(const k of await caches.keys()){if(k===CACHE||k===ARTE||k===DIBUJOS)continue;const c=await caches.open(k);const r=await c.match(req,{ignoreSearch:true});if(r)return r;}

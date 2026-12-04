@@ -107,6 +107,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card{display:block;border-radius:8px;background:var(--card);overflow:hidden}
 .card svg{display:block;width:100%;height:100%}
 .envhint{font-size:12px;color:#bfae8a}
+/* v115 · mano guiada: el cartel del paso y la jugada que toca */
+.status.guia{min-height:0;padding:0 2px}
+.gz{background:#f4ead2;color:#2b2013;border-radius:14px;padding:9px 12px 10px;box-shadow:0 3px 0 rgba(0,0,0,.25);text-align:left;max-width:560px;margin:0 auto}
+.gz-c{display:flex;align-items:center;gap:8px;margin-bottom:3px}.gz-c b{flex:1;font:700 12.5px/1.2 var(--sans,system-ui);color:#7a5320;letter-spacing:.01em}
+.gz-c button{border:0;background:none;color:#7a5320;font:600 12.5px/1 var(--sans,system-ui);text-decoration:underline;padding:8px 4px;margin:-8px -4px;cursor:pointer;min-height:32px}
+.gz p{margin:0;font:500 14.5px/1.35 var(--sans,system-ui);color:#2b2013}.gz p b{color:#8a2f1c}
+.gm{outline:3px solid #f6c453;outline-offset:3px;animation:gmP 1.2s ease-in-out infinite;position:relative;z-index:2}
+.hand .card.gm{border-radius:10px}
+@keyframes gmP{50%{outline-color:rgba(246,196,83,.35);outline-offset:6px}}
+@media (prefers-reduced-motion:reduce){.gm{animation:none}}
+@media (orientation:landscape) and (max-height:520px){.gz{padding:6px 10px}.gz p{font-size:13px;line-height:1.3}}
+/* v115: acostado, el menú del envido se abría por encima de la pantalla (no se podía elegir): ahora baja desde arriba de la columna */
+@media (orientation:landscape) and (max-height:520px){.me .pick{bottom:auto;top:4px;max-height:calc(100% - 8px);overflow:auto}}
 /* Elegir envido */
 .pick{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#211910;border:1px solid #5a4630;box-shadow:0 14px 30px rgba(0,0,0,.5);z-index:8;min-width:190px}
 .pick[hidden]{display:none}
@@ -331,7 +344,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (orientation:landscape) and (max-height:440px){.ccard{padding:12px 16px 12px;gap:7px}.ccard .ic{font-size:26px;line-height:1}.ccard h3{margin:0}.ccard p{margin:0}}
 </style>
 <link rel="stylesheet" href="comun.23fc3472.css">
-<script src="comun.f93be9e0.js"></script>
+<script src="comun.9fa5b33e.js"></script>
 <script>(function(){var k='blq-comun-re';try{if(window.__BLQ_COMUN){sessionStorage.removeItem(k);return;}if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();return;}}catch(_){}addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b1019;color:#f3ead8;font:17px/1.4 system-ui,sans-serif';d.innerHTML='<b style="font-size:20px">No se pudo abrir del todo</b><span>Falta un archivo de la app. Revisá la conexión y probá de nuevo.</span><button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#E8B04A;color:#1b1206;font:700 17px system-ui">Probar de nuevo</button>';d.querySelector('button').onclick=function(){try{sessionStorage.removeItem(k);}catch(_){}location.reload();};document.body.appendChild(d);});})();</script>
 </head>
 <body>
@@ -500,7 +513,9 @@ function jugar(M,p,a){
   if(a.t==='flor'){anotar(M,`${yo}: «¡Flor!»`);return cantarFlor(M,p);}
   if(a.t==='env'){H.env.canto=[a.k];H.pend={k:'env',por:p};anotar(M,`${yo}: «${ENV_N[a.k]}».`);return null;}
   if(a.t==='truco'){H.pend={k:'truco',nivel:H.tru.nivel+1,por:p};anotar(M,`${yo}: «${TRUCO_N[H.tru.nivel+1]}».`);return null;}
-  if(a.t==='mazo'){anotar(M,`${yo} se va al mazo.`);return terminarMano(M,otro,valorTruco(H.tru.nivel),'se fue al mazo');}
+  // v115: irse al mazo antes de tirar la primera carta y sin envido cantado vale 2 (el punto de la mano y uno por el envido
+  // que el otro ya no puede cantar), como en el reglamento. Antes valía 1 y servía para esquivar el envido del rival.
+  if(a.t==='mazo'){const temprano=H.baza===0&&!H.env.hecho&&H.jugadas[p].length===0&&H.tru.nivel===0;anotar(M,`${yo} se va al mazo${temprano?' sin jugar: son 2':''}.`);return terminarMano(M,otro,valorTruco(H.tru.nivel)+(temprano?1:0),'se fue al mazo');}
   return 'Eso no se puede ahora.';
 }
 // p cantó flor. Si el otro no tiene, suma 3 y listo. Si tiene, le toca contestar (achicarse, contraflor o al resto).
@@ -830,7 +845,8 @@ function eqJugar(M,p,a){
   if(a.t==='flor'){eqAnotar(M,`${yo}: «¡Flor!»`);return eqCantarFlor(M,p);}
   if(a.t==='env'){H.env.canto=[a.k];H.pend={k:'env',por:p,resp:eqRespCanto(M,p)};eqAnotar(M,`${yo}: «${ENV_N[a.k]}».`);return null;}
   if(a.t==='truco'){H.pend={k:'truco',nivel:H.tru.nivel+1,por:p,resp:eqRespCanto(M,p)};eqAnotar(M,`${yo}: «${EQ_TRUCO_N[H.tru.nivel+1]}».`);return null;}
-  if(a.t==='mazo'){eqAnotar(M,`${yo} se va al mazo (con su equipo).`);return eqTerminar(M,1-eqTeam(p),valorTruco(H.tru.nivel),'se fue al mazo');}
+  if(a.t==='mazo'){const temprano=H.baza===0&&!H.env.hecho&&H.tru.nivel===0&&H.jugadas.every((j,s2)=>eqTeam(s2)!==eqTeam(p)||j.length===0);   // v115: igual que mano a mano
+    eqAnotar(M,`${yo} se va al mazo (con su equipo)${temprano?' sin jugar: son 2':''}.`);return eqTerminar(M,1-eqTeam(p),valorTruco(H.tru.nivel)+(temprano?1:0),'se fue al mazo');}
   return 'Eso no se puede ahora.';
 }
 // Orden de la baza actual: desde el que la abre.
@@ -1351,6 +1367,7 @@ function fosforos(n,meta){const w=15,gap=4,grupos=meta/5,sep=meta===30?9:0;let x
   return `<svg width="${x-gap}" height="${w+1}" viewBox="0 0 ${x-gap} ${w+1}" aria-hidden="true">${meta===30?`<path d="M${mid} 0V${w+1}" stroke="rgba(214,196,150,.4)" stroke-dasharray="2 2"/>`:''}${out}</svg>`;}
 function rivalInfo(){
   if(MODO==='local'){const P=LOCAL_PERF[1-YO]||{};return {av:P.a||'🙂',col:P.c||'#6b4a8a',sub:'👤 En este aparato'};}   // v81
+  if(MODO==='guia')return {av:'🧉',col:'#8a6a3e',sub:'🎓 Te enseña a jugar'};
   if(MODO==='compu')return {av:(M&&M.avatar)||'🧉',col:'#8a6a3e',sub:`🤖 Compu · ${(DIFN[CFG.dif]||'Normal').toLowerCase()}`};
   const p=ON&&ON.peer||{};return {av:p.avatar||'🙂',col:p.color||'#7ce9e5',sub:ON&&ON.state==='on'?'En línea':'Se cortó'};}
 let REPARTO=null;// para animar el reparto una sola vez por mano
@@ -1420,6 +1437,7 @@ function renderMe(nueva=false){
   hand.innerHTML=E.mias.map(c=>cartaHtml(c)).join('');
   if(miTurno&&!PEND_GUEST)hand.querySelectorAll('.card').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','Tirar '+nombreCarta(el.dataset.c).replace(/^el /,''));});
   if(E.mias.length===0&&!E.finMano)hand.innerHTML='';
+  if(MODO==='guia')guiaPintar();else if(st.classList.contains('guia'))st.classList.remove('guia');
 }
 const ENVN={E:'Envido',R:'Real envido',F:'Falta envido'};
 function TXT_ENV(canto){if(!canto.length)return 'envido';const c=canto.map(k=>ENVN[k].toLowerCase());if(canto.length===2&&canto[0]==='E'&&canto[1]==='E')return 'envido envido';return c[c.length-1];}
@@ -1528,6 +1546,7 @@ async function jugarYo(a){
   if(!E)return;
   // Si todavía se está mostrando lo anterior (por ejemplo los tantos del envido), la jugada espera y sale después: no se pierde el toque.
   if(BUSY){if(ESPERA_YO||MODO==='guest')return;ESPERA_YO=true;try{while(BUSY)await sleep(60);}finally{ESPERA_YO=false;}if(!M||quienJuega(M)!==YO)return;}
+  if(MODO==='guia'&&!guiaVale(a))return;
   closePick();
   if(MODO==='guest'){if(!ON||ON.state!=='on'){toast('Se cortó la conexión con la mesa.');return;}if(PEND_GUEST){toast('Un momento: esperando a la mesa…');return;}
     PEND_GUEST=true;const pt=++PEND_TOK;renderMe();netSend({t:'accion',a,n:E.n});setTimeout(()=>{if(PEND_GUEST&&pt===PEND_TOK){PEND_GUEST=false;renderMe();toast('La mesa no contesta. Si tu amigo salió de la app, avisale que vuelva.');}},6000);return;}
@@ -1536,6 +1555,7 @@ async function jugarYo(a){
 }
 function seguir(){
   if(MODO==='guest'||!M)return;
+  if(MODO==='guia'){guiaSeguir();return;}
   if(M.fin){setTimeout(mostrarFin,FAST?0:900);return;}
   if(M.H.fin){setTimeout(mostrarFinMano,FAST?0:1100);return;}
   if(MODO==='local'){const q=quienJuega(M);if(q>=0&&q!==YO){cortina(q);return;}}   // v81: le toca contestar o jugar al otro: se pasa el celu
@@ -1570,7 +1590,7 @@ function lineasMano(){
   return L.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
 }
 // Logros y retos (v60): lo de cada mano se cuenta una vez (la clave es la partida y la mano), también al reanudar o en línea.
-const LG=()=>window.LOGROS&&(!AUTO||window.LOGROS_TEST)&&MODO!=='local';   // v81: en este aparato no cuenta para logros ni retos
+const LG=()=>window.LOGROS&&(!AUTO||window.LOGROS_TEST)&&MODO!=='local'&&MODO!=='guia';   // v81: en este aparato no cuenta para logros ni retos
 function lgMano(){if(!LG()||!E||!E.finMano)return;const F=E.finMano,k='t'+(E.id||'')+':'+E.n,L=LOGROS;
   try{let pts=0;
     if(F.gano===0){L.evento('truco','manos',1,k);pts+=F.pts||0;if(F.nivel>=1&&F.pts>1)L.evento('truco','trucos',1,k);if(F.nivel>=2&&F.pts>2)L.evento('truco','retrucos',1,k);if(F.nivel>=3&&F.pts>=4)L.evento('truco','vale4',1,k);}
@@ -1656,7 +1676,8 @@ function openNew(){
     jugar:()=>{if(CFG.np>2)eqNuevaCompu();else nuevaCompu();},
     amigos:()=>{if(CFG.np>2)eqOpenMesa();else openFriends();},
     cambiar:openNewFull,
-    mas:[{texto:'👥 En este aparato',sub:'Mano a mano pasándose el celular',fn:openLocal}]}))openNewFull();
+    atajos:ls.get('truco-guia')?[]:[{texto:'🎓 Mano guiada',sub:'Aprendé jugando',fn:guiaAbrir}],
+    mas:[{texto:'🎓 Mano guiada',sub:'Cuatro manos cortas, explicadas paso a paso',fn:guiaAbrir},{texto:'👥 En este aparato',sub:'Mano a mano pasándose el celular',fn:openLocal}]}))openNewFull();
 }
 /* v92 · Configuración nueva (BLQ_UI.config): resumen arriba, grupos, «Más reglas» plegado y «Jugar así» fijo abajo.
    Mismos datos y mismas claves de siempre (truco-np, truco-dif, truco-meta, truco-flor, ranked). */
@@ -1682,7 +1703,8 @@ function openNewFull(){
           alCambiar:v=>{RANGOS.setRanked('truco',v===1);}}]}],
     jugar:{texto:'Jugar así',sub:'contra la compu',id:'nw-go',fn:()=>{closeSheet();if(CFG.np>2)eqNuevaCompu();else nuevaCompu();}},
     otros:[{texto:()=>eq()?'Con amigos':'En línea',icono:'🌐',id:'nw-amigo',fn:()=>{closeSheet();if(CFG.np>2)eqOpenMesa();else openFriends();}},
-      {texto:'En este aparato',icono:'👥',id:'nw-local',visible:()=>!eq(),fn:openLocal}]});
+      {texto:'En este aparato',icono:'👥',id:'nw-local',visible:()=>!eq(),fn:openLocal},
+      {texto:'Mano guiada',icono:'🎓',id:'nw-guia',fn:()=>{closeSheet();guiaAbrir();}}]});
 }
 function openNewFull0(){
   const ranked=window.RANGOS?RANGOS.isRanked('truco'):true;
@@ -1751,6 +1773,104 @@ function nuevaCompu(seed){
   M=nuevaPartida({meta:CFG.meta,flor:CFG.flor,nombres:[miNombre(),nombreCompu()],seed});M.avatar=AVAT_COMPU[Math.floor(Math.random()*AVAT_COMPU.length)];repartir(M);sfx('repartir');refrescar();guardar();render();seguir();
 }
 
+/* ───────── v115 · Mano guiada (decisión del usuario del 4/12: «una primera mano explicada paso a paso para el que nunca jugó») ─────────
+   Cuatro manos cortas con las cartas puestas a propósito, contra «Don Zoilo», que hace siempre lo mismo. En cada paso un cartel
+   dice qué pasa y qué tocar; sólo vale esa jugada (las demás avisan cuál es). Usa el motor de siempre (jugar, aplicar, render).
+   MODO='guia': no se guarda, no toca la partida guardada contra la compu, no da XP, rango, logros, oro ni leguas.
+   Llave: 'truco-guia' = '1' cuando se terminó (el atajo de la entrada deja de ofrecerla; queda en «Más opciones» y en la ayuda). */
+const GUIA_L=[
+  {t:'Las bazas',mano:0,yo:['3c','4o','1e'],el:['12b','6c','5e'],fin:'Ganaste 2 bazas de 3: la mano es tuya y vale <b>1 punto</b>.',pasos:[
+    {q:0,a:{t:'carta',c:'3c'},x:'Cada mano son 3 cartas y se juega al mejor de tres <b>bazas</b>: tira una carta cada uno y gana la más alta. Empezá vos: tocá el <b>3 de copas</b>.'},
+    {q:1,a:{t:'carta',c:'12b'}},
+    {q:0,a:{t:'carta',c:'4o'},x:'¡Ganaste la primera! En el truco los 3 y los 2 valen más que las figuras. El que gana abre la que sigue: guardá la mejor y tirá el <b>4 de oros</b>.'},
+    {q:1,a:{t:'carta',c:'6c'}},
+    {q:1,a:{t:'carta',c:'5e'}},
+    {q:0,a:{t:'carta',c:'1e'},x:'Esa la ganó Don Zoilo: van una y una, y decide la tercera. Matá su 5 con el <b>ancho de espadas</b>, la carta más alta del juego.'}]},
+  {t:'El envido',mano:0,yo:['7e','6e','4o'],el:['10o','5c','4c'],fin:'Sumaste <b>2 del envido</b> y <b>1 de la mano</b>. El envido sólo se canta antes de tirar tu primera carta.',pasos:[
+    {q:0,a:{t:'env',k:'E'},x:'Antes de tirar la primera carta se puede cantar <b>envido</b>: dos cartas del mismo palo valen 20 más sus números. Tenés 7 y 6 de espadas: <b>33</b>, lo máximo. Tocá <b>Envido…</b> y elegí <b>Envido</b>.'},
+    {q:1,a:{t:'quiero'}},
+    {q:0,a:{t:'carta',c:'7e'},x:'¡Ganaste el envido! Don Zoilo dijo «son buenas»: tenía menos. Son 2 puntos (si no quería, era 1). Ahora se juega la mano: tirá el <b>7 de espadas</b>, una carta fuerte.'},
+    {q:1,a:{t:'carta',c:'10o'}},
+    {q:0,a:{t:'carta',c:'6e'},x:'La primera es tuya. Tirá el <b>6 de espadas</b>.'},
+    {q:1,a:{t:'carta',c:'5c'}}]},
+  {t:'El truco',mano:1,yo:['3e','7o','5c'],el:['11b','2c','4b'],fin:'Truco querido y ganado: <b>2 puntos</b>. Después vienen el retruco (3) y el vale cuatro (4), y sólo puede subir el que quiso.',pasos:[
+    {q:1,a:{t:'carta',c:'11b'}},
+    {q:0,a:{t:'carta',c:'3e'},x:'Esta vez es mano Don Zoilo y abrió con un 11. Matalo con el <b>3 de espadas</b>.'},
+    {q:0,a:{t:'truco'},x:'Ganaste la primera y te queda el <b>7 de oros</b>, una de las cuatro cartas más altas. Es el momento: cantá <b>Truco</b>. Si te lo quieren, la mano vale 2 en vez de 1.'},
+    {q:1,a:{t:'quiero'}},
+    {q:0,a:{t:'carta',c:'7o'},x:'¡Quiso! Ahora la mano vale 2. Tirá el <b>7 de oros</b>.'},
+    {q:1,a:{t:'carta',c:'2c'}}]},
+  {t:'Saber decir que no',mano:1,yo:['4c','5o','6b'],el:['1b','7e','3o'],fin:'Perdiste <b>1</b> en vez de 2. Irse a tiempo también es jugar bien… aunque ojo: a veces el otro miente.',pasos:[
+    {q:1,a:{t:'truco'}},
+    {q:0,a:{t:'noquiero'},x:'Don Zoilo cantó truco y tus cartas son las tres más bajas del mazo. Si querés y perdés, son 2 puntos para él. Tocá <b>No quiero</b>: se lleva sólo 1.'}]}];
+let GUIA=null,GUIA_TOK=0;
+const guiaPaso=()=>GUIA?GUIA_L[GUIA.l].pasos[GUIA.s]||null:null;
+function guiaAbrir(){
+  if(ON&&ON.state==='on'&&!(E&&E.fin)){if(!confirm('¿Dejar la partida en línea para hacer la mano guiada?'))return;}
+  if(EQ_ON&&eqConAmigos()&&QE&&!QE.fin){if(!confirm('¿Dejar la mesa con tus amigos para hacer la mano guiada?'))return;}
+  try{window.BLQ_UI&&BLQ_UI.cerrarEntrada&&BLQ_UI.cerrarEntrada();}catch(_){}
+  guiaLeccion(0);
+}
+function guiaLeccion(i){
+  const L=GUIA_L[i];if(!L){guiaFin();return;}
+  if(PAMPA_CRUCE)PAMPA_CRUCE=null;eqDesactivar();if(ON)netLeave();
+  BOTTOK++;GUIA_TOK++;MODO='guia';YO=0;FIN_VISTO=null;TANTOS_VIS=null;limpiarDichos();hideCenter();closeSheet();closeSide();quitarCortina();
+  const ant=GUIA&&M&&M.guia?M.tantos.slice():[0,0];
+  GUIA={l:i,s:0};
+  M=nuevaPartida({meta:30,flor:false,nombres:[miNombre(),'Don Zoilo'],mano:L.mano});M.guia=1;M.tantos=ant;
+  repartir(M,[...L.yo,...L.el]);sfx('repartir');refrescar();render();guiaSeguir();
+}
+// ¿La jugada que tocó es la del paso? Si no, avisa cuál es (y no pasa nada).
+function guiaVale(a){const P=guiaPaso();
+  if(!P||P.q!==0||!M||M.H.fin)return false;
+  const ok=a.t===P.a.t&&(P.a.c===undefined||a.c===P.a.c)&&(P.a.k===undefined||a.k===P.a.k);
+  if(!ok){toast(P.a.t==='carta'?`Ahora tocá ${nombreCarta(P.a.c)}.`:P.a.t==='env'?'Ahora tocá «Envido…» y elegí Envido.':P.a.t==='truco'?'Ahora tocá «Truco».':P.a.t==='noquiero'?'Ahora tocá «No quiero».':'Seguí lo que dice el cartel.');return false;}
+  GUIA.s++;return true;}
+function guiaSeguir(){
+  if(MODO!=='guia'||!M||!GUIA)return;
+  if(M.H.fin){const tok=GUIA_TOK;setTimeout(()=>{if(tok===GUIA_TOK&&MODO==='guia')guiaFinMano();},FAST?0:1100);return;}
+  const P=guiaPaso();if(!P){return;}
+  renderMe();
+  if(P.q===1){const tok=GUIA_TOK,M0=M;GUIA.s++;
+    (async()=>{await wait(P.a.t==='carta'?900:1200);if(tok!==GUIA_TOK||M!==M0||MODO!=='guia')return;
+      while(BUSY)await sleep(60);if(tok!==GUIA_TOK||M!==M0||MODO!=='guia')return;
+      BUSY=true;try{const err=await aplicar(1,P.a);if(err)console.warn('guía',err,P.a);}finally{BUSY=false;}})();}
+}
+// El cartel del paso, en el lugar del renglón de estado, y la jugada que toca resaltada (las otras no se muestran).
+function guiaPintar(){const st=$('status'),acts=$('acts'),L=GUIA&&GUIA_L[GUIA.l],P=guiaPaso();if(!st||!L)return;
+  const mio=P&&P.q===0&&!M.H.fin&&quienJuega(M)===0,txt=mio?P.x:(P&&P.q===1&&GUIA.s===0)?'Mirá: empieza Don Zoilo.':'';
+  st.classList.add('guia');
+  st.innerHTML=`<div class="gz"><div class="gz-c"><b>🎓 Lección ${GUIA.l+1} de ${GUIA_L.length} · ${L.t}</b><button type="button" id="gz-x">Salir</button></div><p>${txt||(M.H.fin?'¡Muy bien!':'Mirá lo que hace Don Zoilo…')}</p></div>`;
+  $('gz-x').onclick=guiaSalir;
+  acts.querySelectorAll('[data-a]').forEach(b=>{const a=b.dataset.a,ok=mio&&((P.a.t==='env'&&a==='pickenv')||(P.a.t==='truco'&&a==='truco')||(P.a.t==='noquiero'&&(a==='noquiero'||a==='quiero'))||(P.a.t==='quiero'&&(a==='noquiero'||a==='quiero')));if(!ok)b.remove();});
+  guiaMarcar();}
+function guiaMarcar(){const P=guiaPaso();document.querySelectorAll('.gm').forEach(x=>x.classList.remove('gm'));
+  if(!P||P.q!==0||MODO!=='guia'||!M||M.H.fin||quienJuega(M)!==0)return;
+  const el=P.a.t==='carta'?$('hand').querySelector(`.card[data-c="${P.a.c}"]`):P.a.t==='env'?(!$('pick').hidden?$('pick').querySelector(`[data-k="${P.a.k}"]`):$('acts').querySelector('[data-a=pickenv]')):$('acts').querySelector(`[data-a="${P.a.t}"]`);
+  if(el)el.classList.add('gm');}
+function guiaFinMano(){
+  if(MODO!=='guia'||!E||!E.finMano)return;const L=GUIA_L[GUIA.l],ult=GUIA.l>=GUIA_L.length-1;
+  limpiarDichos();sfx(E.finMano.gano===0?'quiero':'noquiero');juntarBazas(E.finMano.gano===0);
+  center(`<div class="ic">🎓</div><h3>Lección ${GUIA.l+1} de ${GUIA_L.length}: ${L.t}</h3><p>${L.fin}</p><div class="lines">${lineasMano()||''}</div>
+    <p><b>${esc(E.nombres[0])} ${E.tantos[0]}</b> · <b>${esc(E.nombres[1])} ${E.tantos[1]}</b></p>
+    <button class="btn go" id="gz-sig">${ult?'Terminar':'Seguir: '+GUIA_L[GUIA.l+1].t}</button>`);
+  $('gz-sig').onclick=()=>{hideCenter();if(ult)guiaFin();else guiaLeccion(GUIA.l+1);};
+}
+function guiaCerrar(){GUIA_TOK++;GUIA=null;M=null;E=null;MODO='compu';TANTOS_VIS=null;limpiarDichos();hideCenter();const st=$('status');if(st){st.classList.remove('guia');st.innerHTML='';}
+  $('acts').innerHTML='';$('hand').innerHTML='';mesaVacia();}
+// Al salir vuelve lo que había: la partida guardada contra la compu, si quedó una, o «Partida nueva».
+function guiaVolver(){guiaCerrar();const s=ls.json(SAVE,null);
+  if(s&&s.M&&s.M.v===1&&s.M.H&&!s.M.fin){M=s.M;YO=s.yo|0;CFG={...CFG,...(s.cfg||{})};MODO='compu';refrescar();render();if(M.H.fin)mostrarFinMano();else seguir();}
+  else openNew();}
+function guiaSalir(){guiaVolver();}
+function guiaFin(){ls.set('truco-guia','1');sfx('gano');
+  center(`<div class="ic">🧉</div><h3>¡Ya sabés jugar al truco!</h3>
+    <div class="lines"><div><span>Bazas</span><b>al mejor de 3</b></div><div><span>Envido</span><b>antes de tu primera carta</b></div><div><span>Truco</span><b>la mano vale más</b></div><div><span>No quiero</span><b>perdés menos</b></div></div>
+    <p class="cap">Lo demás (retruco, real envido, falta envido, pardas) está en «Cómo se juega», y se aprende jugando. En Fácil la compu perdona bastante.</p>
+    <button class="btn go" id="gz-jugar">Jugar una partida</button><button class="btn" id="gz-otra">Repetir la guía</button>`);
+  $('gz-jugar').onclick=()=>{guiaVolver();};$('gz-otra').onclick=()=>{hideCenter();guiaLeccion(0);};
+}
+
 /* ───────── Menú, ayuda y lo que pasó ───────── */
 function openSide(h){$('side-panel').innerHTML=h;$('side').hidden=false;}
 function closeSide(){$('side').hidden=true;}
@@ -1774,19 +1894,19 @@ $('btn-menu').onclick=openMenu;
 function openLog(){const X=EQ_ON?QE:E,L=(X&&X.log)||[];sheet('Lo que pasó',L.length?`<ol class="log">${L.slice().reverse().map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'<p>Todavía no pasó nada.</p>');}
 function openHelp(){
   const ladder=['1e','1b','7e','7o','3c','2o','1c','12b','11e','10o','7c','6b','5e','4o'];
-  sheet('Cómo se juega',`<p><b>Truco de a dos (o de a 4 y 6 en equipos), con flor o sin flor</b> (se elige en Partida nueva). Cada mano se reparten 3 cartas y se juegan hasta 3 bazas: gana la mano el que gana 2. ${CFG.meta===30?'Se juega a 30 (15 malas y 15 buenas).':'Se juega a 15.'}</p>
+  sheet('Cómo se juega',`<button class="btn" id="hp-guia" style="margin:0 0 10px">🎓 Mano guiada: aprendé jugando</button><p><b>Truco de a dos (o de a 4 y 6 en equipos), con flor o sin flor</b> (se elige en Partida nueva). Cada mano se reparten 3 cartas y se juegan hasta 3 bazas: gana la mano el que gana 2. ${CFG.meta===30?'Se juega a 30 (15 malas y 15 buenas).':'Se juega a 15.'}</p>
     <h4>Qué carta mata a cuál</h4><div class="ladder">${ladder.map(c=>cartaHtml(c)).join('')}<i>De mayor a menor: ancho de espadas, ancho de bastos, 7 de espadas, 7 de oros, los 3, los 2, los anchos falsos, 12, 11, 10, los 7 falsos, 6, 5 y 4.</i></div>
     <h4>Pardas</h4><p>Si una baza empata es parda. Parda la primera: gana la segunda. Ganaste la primera y la segunda es parda: ganás. Todas pardas: gana el mano.</p>
     <h4>Envido</h4><p>Sólo en la primera baza, antes de tirar tu carta. Dos cartas del mismo palo suman 20 más sus números (las figuras valen 0); si no, vale tu carta más alta. Empate: gana el mano.</p>
     <ul><li><b>Envido</b> 2 · <b>Real envido</b> 3 · <b>Falta envido</b>: lo que le falta al que va ganando.</li><li>Se pueden encadenar (envido, envido, real, falta). Si no se quiere, el que cantó suma lo anterior (o 1).</li><li>Si te cantan truco en la primera, podés contestar «el envido está primero».</li></ul>
     <h4>Truco</h4><p>Sin truco la mano vale 1. <b>Truco</b> 2, <b>retruco</b> 3, <b>vale cuatro</b> 4. Sólo puede subir el que quiso el último canto. Si no querés, el otro suma lo que valía antes.</p>
-    <h4>Al mazo</h4><p>Si te vas al mazo, el otro suma lo que vale la mano en ese momento.</p>
+    <h4>Al mazo</h4><p>Si te vas al mazo, el otro suma lo que vale la mano en ese momento. Si te vas antes de tirar tu primera carta y sin envido cantado, suma 2: el punto de la mano y uno por el envido.</p>
     <h4>Flor (si se juega con flor)</h4><p>Tenés flor si tus tres cartas son del mismo palo. Se canta en la primera, antes de tirar tu carta: vale como el envido (20 más las tres). Con flor no se canta envido, y si te cantan envido contestás «¡Flor!» (se anula el envido). Si te cantan truco en la primera, «la flor está primero».</p>
     <ul><li>Si el otro no tiene flor: <b>+3</b> para el que la cantó.</li><li>Si el otro también tiene: <b>Con flor me achico</b> (+4 para el que la cantó), <b>Contraflor</b> (se comparan: la mejor gana 6; empate, el mano) o <b>Contraflor al resto</b> (si se quiere, la mejor gana la falta; si no, +6 para el que la cantó).</li></ul>
     <h4>De a 4 o de a 6</h4><p>Dos equipos, con los compañeros intercalados (el de enfrente es tu compañero). La ronda va hacia la derecha y es mano el que está a la derecha del que reparte. Cada baza la gana la carta más alta; si las más altas son de los dos equipos, es parda.</p>
     <ul><li>El envido se canta en la primera baza, antes de tirar tu carta. Cuenta el mejor tanto de cada equipo: se dice desde la mano y el que pierde dice «son buenas».</li><li>Cualquiera del equipo puede contestar un canto. Si se va uno al mazo, se va todo el equipo.</li><li><b>Señas:</b> con el botón 😉 le hacés señas a tus compañeros (los rivales no las ven). Los compañeros que son compu también te hacen señas.</li></ul>
     <p class="note">Abajo te mostramos cuánto tenés de envido. La compu decide sólo con lo que ve: sus cartas y las que ya salieron.</p>
-    <button class="btn go" id="h-ok">Entendido</button>`);$('h-ok').onclick=closeSheet;
+    <button class="btn go" id="h-ok">Entendido</button>`);$('h-ok').onclick=closeSheet;if($('hp-guia'))$('hp-guia').onclick=()=>{AYUDA1=false;closeSheet();guiaAbrir();};
 }
 async function shareGame(){const url=location.href.replace(/[#?].*$/,''),data={title:'TrucAR',text:'¿Un truco? Jugá contra la compu o conmigo en línea.',url};
   try{if(navigator.share){await navigator.share(data);return;}}catch(e){if(e&&e.name==='AbortError')return;}
@@ -1796,7 +1916,7 @@ async function shareGame(){const url=location.href.replace(/[#?].*$/,''),data={t
 function closePick(){$('pick').hidden=true;}
 function openPick(){const p=$('pick'),primero=E.pend&&E.pend.k==='truco',subir=E.pend&&E.pend.k==='env';
   p.innerHTML=(primero?'<p class="note" style="color:#bfae8a;margin:0 4px">El envido está primero</p>':subir?'<p class="note" style="color:#bfae8a;margin:0 4px">Querés y subís a…</p>':'')+['E','R','F'].filter(k=>puedo('env',k)).map(k=>`<button data-k="${k}">${ENVN[k]}<small>${k==='E'?'2':k==='R'?'3':faltaTxt()}</small></button>`).join('');
-  p.hidden=false;p.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{closePick();jugarYo({t:'env',k:b.dataset.k});});}
+  p.hidden=false;p.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{closePick();jugarYo({t:'env',k:b.dataset.k});});if(MODO==='guia')guiaMarcar();}
 function faltaTxt(){const f=Math.max(1,E.meta-Math.max(...E.tantos));return f+(f===1?' punto':' puntos');}
 let MAZO_T=0;
 $('acts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!E)return;const a=b.dataset.a;
@@ -1805,7 +1925,7 @@ $('acts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
   if(a==='flor'){closePick();jugarYo(b.dataset.k?{t:'flor',k:b.dataset.k}:{t:'flor'});return;}
   if(a==='pickenv'){$('pick').hidden?openPick():closePick();return;}
   closePick();
-  if(a==='mazo'){if(!b.dataset.ok){b.dataset.ok='1';b.textContent='¿Seguro?';clearTimeout(MAZO_T);MAZO_T=setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Al mazo';}},2500);return;}jugarYo({t:'mazo'});return;}
+  if(a==='mazo'){if(!b.dataset.ok){b.dataset.ok='1';b.textContent=E.baza===0&&!E.envHecho&&E.jugadas[0].length===0&&E.tru.nivel===0?'¿Seguro? Son 2':'¿Seguro?';clearTimeout(MAZO_T);MAZO_T=setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Al mazo';}},2500);return;}jugarYo({t:'mazo'});return;}
   if(a==='env'){jugarYo({t:'env',k:b.dataset.k});return;}
   jugarYo({t:a});});
 // Tocar una carta cuando no se puede siempre dice por qué (antes no pasaba nada y parecía que se trababa el táctil).
@@ -2888,7 +3008,8 @@ window.addEventListener('bloques-sync',e=>{const k=(e.detail&&e.detail.claves)||
   else{try{if(EQ_ON)eqDesactivar();}catch(_){}M=saved.M;YO=saved.yo|0;CFG={...CFG,...(saved.cfg||{})};MODO='compu';refrescar();render();if(M.H.fin)mostrarFinMano();else seguir();}
   toast('Seguís la partida que venías jugando en tu otro dispositivo.');
 });
-window.TRUCO={nuevaLocal,openLocal,get MODO_L(){return MODO;},refrescar,get M(){return M;},get E(){return E;},get MODO(){return MODO;},get ON(){return ON;},get CFG(){return CFG;},get YO(){return YO;},jugarYo,nuevaCompu,openNew:openNewFull,entrada:openNew,openHelp,openFriends,inviteFriend,acceptInvite,onMsg,recibirEstado,enviarEstado,
+window.BLQ_GUIADA={juego:'truco',texto:'🎓 Mano guiada: aprendé jugando',fn:guiaAbrir};
+window.TRUCO={guia:guiaAbrir,guiaLeccion,get GUIA(){return GUIA;},get GUIA_L(){return GUIA_L;},nuevaLocal,openLocal,get MODO_L(){return MODO;},refrescar,get M(){return M;},get E(){return E;},get MODO(){return MODO;},get ON(){return ON;},get CFG(){return CFG;},get YO(){return YO;},jugarYo,nuevaCompu,openNew:openNewFull,entrada:openNew,openHelp,openFriends,inviteFriend,acceptInvite,onMsg,recibirEstado,enviarEstado,
   decidir,vistaDe,estadoPara,quienJuega,acciones,repartir,jugar,seguir,mostrarFinMano,mostrarFin,siguienteMano,render,pollInbox,
   set FAST(v){FAST=v;},set AUTO(v){AUTO=v;},get BUSY(){return BUSY;},
   EQ:{get Q(){return Q;},get QE(){return QE;},get QMODO(){return QMODO;},get QON(){return QON;},get ON(){return EQ_ON;},get QYO(){return QYO;},get QSUP(){return QSUP;},eqTomarMesa,eqNuevaCompu,eqJugarYo,eqOpenMesa,eqEmpezarMesa,eqInvitar,eqAcceptInvite,eqDesactivar,eqSiguienteMano,eqLeave,eqDecidir,eqAcciones,eqQuienJuega,eqEstadoPara,eqJugar,eqRender}};

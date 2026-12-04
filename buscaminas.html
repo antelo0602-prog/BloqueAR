@@ -177,7 +177,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bm-mini i{position:absolute;border:2px solid #fff6c8;border-radius:3px;background:rgba(255,246,200,.18);box-sizing:border-box;pointer-events:none}
 </style>
 <link rel="stylesheet" href="comun.23fc3472.css">
-<script src="comun.f93be9e0.js"></script>
+<script src="comun.9fa5b33e.js"></script>
 <script>(function(){var k='blq-comun-re';try{if(window.__BLQ_COMUN){sessionStorage.removeItem(k);return;}if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();return;}}catch(_){}addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b1019;color:#f3ead8;font:17px/1.4 system-ui,sans-serif';d.innerHTML='<b style="font-size:20px">No se pudo abrir del todo</b><span>Falta un archivo de la app. Revisá la conexión y probá de nuevo.</span><button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#E8B04A;color:#1b1206;font:700 17px system-ui">Probar de nuevo</button>';d.querySelector('button').onclick=function(){try{sessionStorage.removeItem(k);}catch(_){}location.reload();};document.body.appendChild(d);});})();</script>
 </head>
 <body>
@@ -913,6 +913,24 @@ $('btn-menu').onclick=openMenu;
 /* ───────── Arranque ───────── */
 function valida(s){return s&&s.v===1&&MEDIDAS[s.dif]&&typeof s.est==='string'&&s.est.length===s.w*s.h&&s.w===MEDIDAS[s.dif].w&&s.h===MEDIDAS[s.dif].h;}
 function retomar(s){P=s;cargarRuntime();ULT=Date.now();GRID='';acomodar(true);render();}
+/* v117 · Desafío con link (pendiente de la v96): el botón «Compartir» del cartel de fin arma «#reto=dificultad.semilla.primera.tiempo.nombre».
+   El que lo abre recibe el MISMO potrero, ya abierto donde tocó primero el que desafía (acá las minas se ponen después del
+   primer toque: por eso viaja también esa casilla), y al limpiarlo se comparan los tiempos. No guarda nada fuera de la partida. */
+function retoLeer(){const m=/^#reto=([a-z]+)\.(\d+)\.(\d+)\.(\d+)\.?(.*)$/.exec(location.hash);if(!m||!DIFS.includes(m[1]))return null;
+  const D=MEDIDAS[m[1]],pr=Number(m[3]);if(!(pr>=0&&pr<D.w*D.h))return null;let n='';try{n=decodeURIComponent(m[5]||'');}catch(_){}
+  return {dif:m[1],seed:Number(m[2])>>>0,primer:pr,t:Number(m[4])||0,n:n.slice(0,24)};}
+function retoEmpezar(r){OLA.clear();VE.clear();OJO.clear();
+  let g=null;for(let k=0;k<6&&!g;k++)g=generar(r.dif,r.primer,(r.seed+k*104729)>>>0);
+  if(!g){nuevo(r.dif);toast('No se pudo armar el potrero del desafío: va uno nuevo.');return;}
+  P={v:1,id:r.dif+':'+r.seed.toString(36)+':r',dif:r.dif,w:g.w,h:g.h,m:g.m,mi:minasATexto(g.minas),est:'',t:0,empezo:false,hecho:'',boom:-1,pis:0,marca:-1,seed:r.seed,fecha:null,primer:r.primer,toques:0,usoBandera:false,reto:{n:r.n,t:r.t}};
+  P.est=Array.prototype.join.call(estadoInicial(g.w,g.h,g.minas,g.primer),'');
+  cargarRuntime();ULT=Date.now();hideOver();MODO='a';guardar();GRID='';acomodar(true);render();
+  try{toast(`🏁 Desafío${r.n?' de '+esc(r.n):''}: limpialo en menos de ${reloj(r.t)}`,3200);}catch(_){}}
+window.BLQ_FIN_RETO=()=>{if(!P||P.hecho!=='gano'||P.cruce)return null;if(P.fecha)return {hash:'#dia',titulo:'¿Me ganás?',sub:'Tocá el link y jugá el buscaminas de hoy'};if(!(P.primer>=0)||P.seed==null)return null;
+  let u='';try{u=(JSON.parse(localStorage.getItem('bloques-acct-v1')||'null')||{}).usuario||'';}catch(_){}
+  return {hash:`#reto=${P.dif}.${P.seed>>>0}.${P.primer}.${Math.round(P.t)}.${encodeURIComponent(u)}`,titulo:'¿Me ganás?',sub:'Tocá el link y limpiá el mismo potrero'};};
+window.BLQ_FIN_RETO_TXT=()=>{const r=P&&P.hecho==='gano'&&P.reto;if(!r)return '';const q=r.n?esc(r.n):'quien te desafió';
+  return (P.t<r.t?`🏁 ¡Le ganaste a ${q}!`:`🏁 Esta vez ganó ${q}`)+`<small>Tu tiempo: ${reloj(P.t)} · el suyo: ${reloj(r.t)}</small>`;};
 (function start(){
   iniciarComun(()=>!!enCurso());
   const s=ls.json(SAVE,null);
@@ -920,6 +938,7 @@ function retomar(s){P=s;cargarRuntime();ULT=Date.now();GRID='';acomodar(true);re
   else if(valida(s)){retomar(s);if(P.hecho)setTimeout(()=>{if(!$('modal').hidden||!$('side').hidden||!P||!P.hecho)return;   /* v96: si mientras tanto empezó otra (del día, desafío), no aparece */over(`<div class="ic">💣</div><h3>¿Otro buscaminas?</h3><p>${P.hecho==='gano'?'El último lo limpiaste.':'En el último pisaste una mina.'}</p><button class="btn go" id="o-new">Buscaminas nuevo</button><button class="btn" id="o-dia">Buscaminas del día</button><button class="btn" id="o-ver">Ver el potrero</button>`);$('o-new').onclick=()=>{hideOver();openNew();};$('o-dia').onclick=()=>nuevo(null,fechaAR());$('o-ver').onclick=hideOver;},200);}
   else{nuevo(CFG.dif);try{window.SYNCRO&&SYNCRO.auto(SAVE);}catch(_){}primeraAyuda('buscaminas-ayuda','Abrí todas las casillas que no tienen mina: cada número dice cuántas hay alrededor. <b>Tocá para abrir</b>; con 🚩 prendido (o manteniendo apretado) ponés banderas.',openHelp);}
   if(!CRUCE&&/^#dia/.test(location.hash))nuevo(null,fechaAR());
+  {const r=!CRUCE&&retoLeer();if(r){if(P&&!P.hecho&&P.empezo&&P.t>15000&&!P.fecha){setTimeout(()=>{over(`<div class="ic">🏁</div><h3>Desafío${r.n?' de '+esc(r.n):''}</h3><p>Te pasaron un buscaminas ${esc(DIFN[r.dif]||'')} limpiado en ${reloj(r.t)}. Tenés una partida empezada.</p><button class="btn go" id="rt-si">Jugar el desafío</button><button class="btn" id="rt-no">Seguir mi partida</button>`);$('rt-si').onclick=()=>{hideOver();retoEmpezar(r);};$('rt-no').onclick=hideOver;},300);}else retoEmpezar(r);}}
   if(location.hash){try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}}
   acomodar();requestAnimationFrame(()=>acomodar());
 })();

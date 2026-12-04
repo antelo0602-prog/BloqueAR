@@ -187,7 +187,7 @@ body.zurdo .ctrl{flex-direction:row-reverse}
 @media (prefers-reduced-motion:reduce){.over .rec{animation:none}.aj i,.aj i::after{transition:none}}
 </style>
 <link rel="stylesheet" href="comun.23fc3472.css">
-<script src="comun.f93be9e0.js"></script>
+<script src="comun.9fa5b33e.js"></script>
 <script>(function(){var k='blq-comun-re';try{if(window.__BLQ_COMUN){sessionStorage.removeItem(k);return;}if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();return;}}catch(_){}addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b1019;color:#f3ead8;font:17px/1.4 system-ui,sans-serif';d.innerHTML='<b style="font-size:20px">No se pudo abrir del todo</b><span>Falta un archivo de la app. Revisá la conexión y probá de nuevo.</span><button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#E8B04A;color:#1b1206;font:700 17px system-ui">Probar de nuevo</button>';d.querySelector('button').onclick=function(){try{sessionStorage.removeItem(k);}catch(_){}location.reload();};document.body.appendChild(d);});})();</script>
 </head>
 <body>
@@ -1246,7 +1246,7 @@ addEventListener('orientationchange',()=>{if(juegoActivo()&&!G.pausa)pausar(true
 
 /* ── Empezar ── */
 function iniciar(op){inicio._full=false;try{BLQ_UI.cerrarEntrada&&BLQ_UI.cerrarEntrada();}catch(_){}
-  G.op=op;G.run=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  G.op=op;G.run=(op.modo==='rapida'&&op.run)||(Date.now().toString(36)+Math.random().toString(36).slice(2,6));   // v119: un desafío trae su partida (misma semilla)
   const base={modo:op.modo,dif:op.dif||'normal'};
   if(op.modo==='rapida')Object.assign(base,{mapas:M_RAPIDA,niveles:10,semilla:LAB.hash(G.run),limite:20*60});
   else if(op.modo==='dia'){const D=LAB.delDia(diaAR(),NM);Object.assign(base,{dif:'normal',mapas:[D.mapa],niveles:1,vidas:1,semilla:D.semilla,limite:5*60});op.fecha=diaAR();}
@@ -1257,6 +1257,20 @@ function iniciar(op){inicio._full=false;try{BLQ_UI.cerrarEntrada&&BLQ_UI.cerrarE
   G.recIni=(REC()[base.dif]||0);
   ls.set('laberinto-partida-v1',null);hideOver();closeSheet&&($('modal').hidden=true);HUDK='';acomodar();hud();actx();sfx('arranque');ayudaDesliz(true);
 }
+
+/* v119 · Desafío con link (pendiente de la v96). «Compartir» en el cartel de fin de una Partida rápida arma
+   «#reto=dificultad.partida.puntos.nombre». El que lo abre juega la MISMA partida (mismos mapas, misma semilla: los
+   perseguidores y los bonus salen igual) y al terminar se comparan los puntos. El del día comparte «#dia». */
+function retoLeer(){const m=/^#reto=(facil|normal|dificil)\.([a-z0-9]{6,24})\.(\d+)\.?(.*)$/.exec(location.hash||'');if(!m)return null;let n='';try{n=decodeURIComponent(m[4]||'');}catch(_){}
+  return {dif:m[1],run:m[2],p:Number(m[3])||0,n:n.replace(/[\u0000-\u001f<>]/g,'').slice(0,24)};}
+function retoEmpezar(r){hideOver();iniciar({modo:'rapida',dif:r.dif,run:r.run,reto:{n:r.n,p:r.p}});try{toast(`🏁 Desafío${r.n?' de '+esc(r.n):''}: superá ${fmt(r.p)} puntos en la misma partida`,3400);}catch(_){}}
+window.BLQ_FIN_RETO=()=>{const S=G.S;if(!S||!G.fin||!G.op)return null;const m=S.cfg.modo;
+  if(m==='dia')return {hash:'#dia',titulo:'¿Me ganás?',sub:'Tocá el link y jugá el laberinto de hoy'};
+  if(m!=='rapida'||S.cfg.libre||!G.run)return null;const p=LAB.resumen(S).puntos;if(!(p>0))return null;
+  let u='';try{u=(JSON.parse(localStorage.getItem('bloques-acct-v1')||'null')||{}).usuario||'';}catch(_){}
+  return {hash:`#reto=${S.cfg.dif}.${G.run}.${p}.${encodeURIComponent(u)}`,titulo:'¿Me ganás?',sub:'Tocá el link y jugá la misma partida'};};
+window.BLQ_FIN_RETO_TXT=()=>{const S=G.S,r=G.op&&G.op.reto;if(!S||!G.fin||!r||S.cfg.modo!=='rapida')return '';const p=LAB.resumen(S).puntos,q=r.n?esc(r.n):'quien te desafió';
+  return (p>r.p?`🏁 ¡Le ganaste a ${q}!`:p===r.p?`🏁 ¡Empate con ${q}!`:`🏁 Esta vez ganó ${q}`)+`<small>Tus puntos: ${fmt(p)} · los suyos: ${fmt(r.p)}</small>`;};
 
 /* ── Fin y premios ── */
 function terminar(){const S=G.S;if(!S)return;const r=premiar(false);mostrarFin(r);}
@@ -1440,7 +1454,13 @@ $('btn-menu').onclick=()=>{if(juegoActivo()&&!G.pausa)pausar(true);
   addEventListener('lg-apariencia',()=>{G.murosK='';});
   new ResizeObserver(()=>acomodar()).observe($('vp'));
   G.raf=requestAnimationFrame(bucle);
-  if(!recuperar())inicio();
+  const rt=retoLeer(),dia=/^#dia/.test(location.hash||'');if(location.hash&&(rt||dia)){try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}}
+  const habia=recuperar();
+  if(rt||dia){const ir=()=>{if(rt)retoEmpezar(rt);else{hideOver();iniciar({modo:'dia'});}};
+    if(habia){over(`<div class="ic">🏁</div><h3>${rt?'Desafío'+(rt.n?' de '+esc(rt.n):''):'Laberinto del día'}</h3><p>${rt?`Te pasaron una partida de ${fmt(rt.p)} puntos. `:''}Tenés una partida empezada.</p><button class="btn go" id="rt-si">${rt?'Jugar el desafío':'Jugar el del día'}</button><button class="btn" id="rt-no">Seguir mi partida</button>`);
+      $('rt-si').onclick=()=>{cerrarIntento(true);ir();};$('rt-no').onclick=()=>pausar(true);}
+    else ir();}
+  else if(!habia)inicio();
 })();
 
 </script>

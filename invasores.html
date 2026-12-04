@@ -248,7 +248,7 @@ body.atacando .ctrl-mov,body.atacando .ctrl-acc,body.mirando .ctrl-mov,body.mira
 .modos-en .btn{flex:1 1 45%}
 </style>
 <link rel="stylesheet" href="comun.23fc3472.css">
-<script src="comun.f93be9e0.js"></script>
+<script src="comun.9fa5b33e.js"></script>
 <script>(function(){var k='blq-comun-re';try{if(window.__BLQ_COMUN){sessionStorage.removeItem(k);return;}if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();return;}}catch(_){}addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b1019;color:#f3ead8;font:17px/1.4 system-ui,sans-serif';d.innerHTML='<b style="font-size:20px">No se pudo abrir del todo</b><span>Falta un archivo de la app. Revisá la conexión y probá de nuevo.</span><button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#E8B04A;color:#1b1206;font:700 17px system-ui">Probar de nuevo</button>';d.querySelector('button').onclick=function(){try{sessionStorage.removeItem(k);}catch(_){}location.reload();};document.body.appendChild(d);});})();</script>
 </head>
 <body class="menu">
@@ -1796,6 +1796,20 @@ function alTerminar(){
 function records(){return ls.json(REC_K,{});}
 function anotarRecord(G){if(!G.oficial||G.modo==='historia')return {nuevo:false,antes:0};const R=records(),k=G.modo+(G.nave2?'2':'')+':'+G.dif,antes=R[k]||0,nuevo=G.puntos>antes;
   if(nuevo){R[k]=G.puntos;R.at=Date.now();ls.set(REC_K,JSON.stringify(R));}return {nuevo,antes};}
+/* v119 · Desafío con link (pendiente de la v96). «Compartir» en el cartel de fin de una partida de Arcade, Infinito o
+   Resistencia jugada solo arma «#reto=modo.dificultad.semilla.puntos.nombre». El que lo abre juega con la MISMA semilla (las
+   mismas oleadas, los mismos tiros y el mismo botín) y al terminar se comparan los puntos. El del día comparte «#dia». */
+const RETO_MODOS=['arcade','infinito','resistencia'];
+function retoLeer(h){const m=/^#reto=(arcade|infinito|resistencia)\.(tranquila|normal|experta)\.(\d+)\.(\d+)\.?(.*)$/.exec(h||'');if(!m)return null;let n='';try{n=decodeURIComponent(m[5]||'');}catch(_){}
+  const seed=Number(m[3])>>>0;if(!seed)return null;return {modo:m[1],dif:m[2],seed,p:Number(m[4])||0,n:n.replace(/[\u0000-\u001f<>]/g,'').slice(0,24)};}
+function retoEmpezar(r){empezar(r.modo,{seed:r.seed,dif:r.dif,cuenta:3});if(G)G._reto={n:r.n,p:r.p};try{toast(`🏁 Desafío${r.n?' de '+esc(r.n):''}: superá ${fmt(r.p)} puntos con las mismas oleadas`,3400);}catch(_){}}
+window.BLQ_FIN_RETO=()=>{try{if(!G||!G.fin||G.nave2||G._online||G._espejo)return null;
+    if(G.modo==='dia')return {hash:'#dia',titulo:'¿Me ganás?',sub:'Tocá el link y jugá el desafío de hoy'};
+    if(!RETO_MODOS.includes(G.modo)||!G.oficial||!(G.fin.puntos>0))return null;
+    let u='';try{u=(JSON.parse(localStorage.getItem('bloques-acct-v1')||'null')||{}).usuario||'';}catch(_){}
+    return {hash:`#reto=${G.modo}.${G.dif}.${G.seed>>>0}.${Math.round(G.fin.puntos)}.${encodeURIComponent(u)}`,titulo:'¿Me ganás?',sub:'Tocá el link y jugá las mismas oleadas'};}catch(_){return null;}};
+window.BLQ_FIN_RETO_TXT=()=>{try{const r=G&&G.fin&&G._reto;if(!r)return '';const p=Math.round(G.fin.puntos||0),q=r.n?esc(r.n):'quien te desafió';
+    return (p>r.p?`🏁 ¡Le ganaste a ${q}!`:p===r.p?`🏁 ¡Empate con ${q}!`:`🏁 Esta vez ganó ${q}`)+`<small>Tus puntos: ${fmt(p)} · los suyos: ${fmt(r.p)}</small>`;}catch(_){return '';}};
 function mostrarResultado(){try{window.BLQ_FIN&&BLQ_FIN.pend();}catch(_){}   /* v96: fin de partida común */
   const F=G.fin,gano=F.res==='victoria'||F.res==='expedicion';
   const rec=anotarRecord(G);G._fueOficialDia=!!G._oficialDia;
@@ -2755,6 +2769,8 @@ function esperarInvitacion(){sheet('Duelo con un amigo','<p><span class="busy"><
   if(pcr)pampaCruce(Number(pcr[1]),pcr[2]);
   else if(/[#&]auto/.test(hash)){const m=(hash.match(/modo=(\w+)/)||[])[1]||'arcade';empezar(m,{cuenta:0,seed:Number((hash.match(/semilla=(\d+)/)||[])[1])||undefined});window.AUTO_BOT=true;}
   else if(aceptando())esperarInvitacion();
+  else if(retoLeer(hash)){portada();const r=retoLeer(hash);setTimeout(()=>retoEmpezar(r),300);}   // v119: desafío con link
+  else if(/^#dia/.test(hash)){portada();setTimeout(()=>empezar('dia',{cuenta:3}),300);}
   else if(/^#(duelo|amigos|mesa)/.test(hash))setTimeout(openDuelo,150);
   else if(/^#invitar=/.test(hash)&&acct()){let u='';try{u=decodeURIComponent(hash.slice(9));}catch(_){u=hash.slice(9);}openDuelo();setTimeout(()=>invitar((UIQ.users||[]).find(y=>y.usuario===u)||{usuario:u,avatar:'🙂',color:'#3b5866'}),300);}
   else portada();   // v88 (SO-05): la primera vez ya no hay cartel «¿Primera vez?» encima: el tutorial es un botón arriba en la portada
@@ -2786,7 +2802,7 @@ function openMenu(){
   $('m-share').onclick=go(async()=>{const url=location.href.replace(/[#?].*$/,''),data={title:'InvasorAR',text:'¿Te animás a defender la llanura? Hacemos un duelo.',url};
     try{if(navigator.share){await navigator.share(data);return;}}catch(e){if(e&&e.name==='AbortError')return;}try{await navigator.clipboard.writeText(url);toast('Link copiado');}catch(_){toast(esc(url));}});}
 $('btn-menu').onclick=()=>{if(G&&G.modo==='pampa'&&!G.fin&&EST!=='menu'){menuPampa();return;}if(EST==='jugando'&&!enDuelo())pausar(true);openMenu();};
-window.INVASORES={get G(){return G;},set G(v){G=v;},get EST(){return EST;},get DUELO(){return DUELO;},get AJ(){return AJ;},get IN(){return IN;},
+window.INVASORES={finPrueba(){if(G&&!G.fin)terminar(G,'derrota','naves');},retoLeer,get G(){return G;},set G(v){G=v;},get EST(){return EST;},get DUELO(){return DUELO;},get AJ(){return AJ;},get IN(){return IN;},
   empezar,portada,pausar,continuar,guardar,retomar,openDuelo,openTaller,openAjustes,invitar,acceptInvite,duelSalir,elegirModo,premios,records,diaHecho,
   paso,nuevaPartida,comparar,medirCampo,set AUTO(v){window.AUTO_BOT=v;},get ESC(){return ESC;},
   get PAMPA(){return PAMPA;},pampaCruce,pampaTerminar,
