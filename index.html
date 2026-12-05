@@ -953,7 +953,7 @@ details.sect[open]>summary::after{content:"▴"}details.sect[open]>summary{borde
 .ov90-lista button{display:block;width:100%;text-align:left;padding:13px 14px;border:1px solid var(--alambre,#34476A);border-radius:14px;background:var(--mate-claro,#1C2A3E);color:var(--cal,#F3EFE4);font:700 16px/1.25 var(--f-texto,inherit);cursor:pointer;min-height:52px}
 </style>
 <link rel="stylesheet" href="comun.23fc3472.css">
-<script src="comun.9fa5b33e.js"></script>
+<script src="comun.a07a125a.js"></script>
 <script>(function(){var k='blq-comun-re';try{if(window.__BLQ_COMUN){sessionStorage.removeItem(k);return;}if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();return;}}catch(_){}addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b1019;color:#f3ead8;font:17px/1.4 system-ui,sans-serif';d.innerHTML='<b style="font-size:20px">No se pudo abrir del todo</b><span>Falta un archivo de la app. Revisá la conexión y probá de nuevo.</span><button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#E8B04A;color:#1b1206;font:700 17px system-ui">Probar de nuevo</button>';d.querySelector('button').onclick=function(){try{sessionStorage.removeItem(k);}catch(_){}location.reload();};document.body.appendChild(d);});})();</script>
 <style>
 /* v89 · Inicio nuevo (opción A «Pampa al atardecer»): pestañas, Inicio con «Hoy», Juegos por categorías, hojas.
@@ -3216,6 +3216,19 @@ window.BLQ_panelVos=panel;
 .vt-filtros button{flex:none;height:38px;padding:0 15px;border-radius:999px;background:var(--mate);font:700 14px/1 var(--f-texto);color:#d6dde8;border:0}
 .vt-filtros button[aria-pressed=true]{background:var(--cal);color:var(--monte)}
 .vt-grilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+/* v122: los juegos primero y con el nombre escrito sobre la miniatura */
+#vt-todos-sec{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.vt-barra+.vt-filtros,.vt>.vt-filtros{margin-top:4px}
+.vt-grilla{gap:12px}
+.vt-grilla .vt-tj .arte{aspect-ratio:5/4;border-radius:18px}
+.vt-grilla .vt-tj .arte::after{content:"";position:absolute;left:0;right:0;bottom:0;height:58%;background:linear-gradient(to top,rgba(6,10,20,.92),rgba(6,10,20,.55) 45%,rgba(6,10,20,0));pointer-events:none}
+.vt-grilla .vt-tj .nom{position:absolute;left:11px;right:11px;bottom:9px;margin:0;font:800 17px/1.05 var(--f-titulo);letter-spacing:.03em;text-transform:uppercase;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.vt-grilla .vt-tj .sub{display:none}
+@media (orientation:landscape) and (max-height:600px){.vt .vt-grilla{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.vt-grilla .vt-tj .nom{font-size:14px;left:8px;right:8px;bottom:7px}.vt-grilla .vt-tj .est{width:30px;height:30px}}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){.vt-grilla .vt-tj .nom{font-size:15px}}
+.vt-grilla .vt-tj .listo{left:7px;bottom:34px}.vt-grilla .vt-tj .live{right:7px;bottom:34px}
+.vt-grilla+.vt-sec{margin-top:26px}
+.vt-arriba{margin-top:18px}
 .vt-lado{display:none}
 .vt-caja{background:var(--mate);border-radius:22px;padding:16px;border:0;color:var(--cal);text-align:left;width:100%}
 .vt-caja h3{font:800 17px/1 var(--f-titulo);margin:0 0 10px}
@@ -3284,7 +3297,7 @@ function tarjeta(g){
   const r=rachaJ(g),fav=INI.esFav(g),p=g==='estancia'?pend().length:0,lv=enVivo(g);
   return `<div class="vt-tj" role="listitem"><button type="button" class="arte" data-vt-juego="${g}" aria-label="${esc(N[g])}${r.dias?`, racha de ${r.dias} ${r.dias===1?'día':'días'}`:''}${p?`, ${p} ${p===1?'cosa lista':'cosas listas'}`:''}"><img alt="" decoding="async" src="${esc(img(g))}">${r.dias?`<span class="fuego${r.hoy?'':' off'}" aria-hidden="true">🔥 ${r.dias}</span>`:''}${p?`<span class="listo" aria-hidden="true">${p} ${p===1?'lista':'listas'}</span>`:''}${lv&&!p?`<span class="live" aria-hidden="true">${esc(lv)}</span>`:''}</button>
     <button type="button" class="est" data-vt-fav="${g}" aria-pressed="${fav}" aria-label="${fav?'Sacar':'Fijar'} ${esc(N[g])} ${fav?'de':'en'} Tus juegos">${fav?'★':'☆'}</button>
-    <div class="nom">${esc(N[g])}</div><div class="sub">${esc(SUB[g]||'')}</div></div>`;
+    <div class="nom" aria-hidden="true">${esc(N[g])}</div><div class="sub">${esc(SUB[g]||'')}</div></div>`;
 }
 // El juego del héroe: el último que abriste (sin contar la estancia); si no hay, el primer favorito; si no, BloqueAR.
 function juegoHeroe(){const R=INI.recientes().filter(x=>x.j!=='estancia');if(R.length)return {g:R[0].j,seguir:true};const F=INI.favs().filter(g=>g!=='estancia');return {g:F[0]||'bloquear',seguir:false};}
@@ -3307,6 +3320,12 @@ function armar(){
       <button type="button" class="vt-ic" id="vt-chat" aria-label="Charlas y amigos">${IC.chat}<span class="vt-punto" id="vt-punto" hidden></span></button>
       <button type="button" class="vt-cara" id="vt-cara" aria-label="Vos"></button>
     </header>
+    <!-- v122: los juegos van primero (pedido del usuario: «que se vean más al toque»); los avisos, debajo -->
+    <div class="vt-sec" id="vt-todos-sec"><h2 id="vt-todos-t">Todos los juegos</h2></div>
+    <div class="vt-filtros" role="group" aria-label="Tipo de juego">${FILTROS.map(([k,n])=>`<button type="button" data-vt-f="${k}" aria-pressed="${k===filtro}">${n}</button>`).join('')}</div>
+    <div class="vt-grilla" id="vt-grilla" role="list" aria-labelledby="vt-todos-t"></div>
+    <div class="vt-sec"><h2 id="vt-tus-t">Tus juegos</h2><button type="button" class="mas" id="vt-editar">Editar</button></div>
+    <div class="vt-tus" id="vt-tus" role="list" aria-labelledby="vt-tus-t"></div>
     <div class="vt-arriba">
       <div><button type="button" class="vt-heroe" id="vt-heroe"></button></div>
       <div class="vt-lado"><button type="button" class="vt-hoy" id="vt-hoy-pc"></button><button type="button" class="vt-caja" id="vt-estancia"></button><div class="vt-caja" id="vt-linea"></div></div>
@@ -3319,11 +3338,6 @@ function armar(){
     <button type="button" id="vt-torneo114" hidden></button>
     <button type="button" class="vt-hoy vt-solo-cel" id="vt-hoy"></button>
     <div class="vt-temp"><button type="button" class="ini-temp" id="vt-temp"></button></div>
-    <div class="vt-sec"><h2 id="vt-tus-t">Tus juegos</h2><button type="button" class="mas" id="vt-editar">Editar</button></div>
-    <div class="vt-tus" id="vt-tus" role="list" aria-labelledby="vt-tus-t"></div>
-    <div class="vt-sec" id="vt-todos-sec"><h2 id="vt-todos-t">Todos los juegos</h2></div>
-    <div class="vt-filtros" role="group" aria-label="Tipo de juego">${FILTROS.map(([k,n])=>`<button type="button" data-vt-f="${k}" aria-pressed="${k===filtro}">${n}</button>`).join('')}</div>
-    <div class="vt-grilla" id="vt-grilla" role="list" aria-labelledby="vt-todos-t"></div>
     <p class="ini-sr" id="vt-aviso" role="status" aria-live="polite"></p>`;
   p.insertBefore(v,p.firstChild);
   v.addEventListener('click',e=>{

@@ -268,7 +268,7 @@ canvas#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-
 
 <style>/* Pixel art changes only presentation; existing UI layout is retained. */ #map{image-rendering:pixelated} #stage{background:#284438}</style>
 <link rel="stylesheet" href="comun.23fc3472.css">
-<script src="comun.9fa5b33e.js"></script>
+<script src="comun.a07a125a.js"></script>
 <script>(function(){var k='blq-comun-re';try{if(window.__BLQ_COMUN){sessionStorage.removeItem(k);return;}if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload();return;}}catch(_){}addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b1019;color:#f3ead8;font:17px/1.4 system-ui,sans-serif';d.innerHTML='<b style="font-size:20px">No se pudo abrir del todo</b><span>Falta un archivo de la app. Revisá la conexión y probá de nuevo.</span><button style="min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#E8B04A;color:#1b1206;font:700 17px system-ui">Probar de nuevo</button>';d.querySelector('button').onclick=function(){try{sessionStorage.removeItem(k);}catch(_){}location.reload();};document.body.appendChild(d);});})();</script>
 <style>/* v92 · E1 · carteles y hojas que entran más lindo: desde transparente, con un pequeño rebote, y salen sin cortes */
 @keyframes up{0%{transform:translate(-50%,14px) scale(.97);opacity:0}70%{opacity:1}100%{transform:translate(-50%,0) scale(1);opacity:1}}
@@ -2348,7 +2348,8 @@ function pombeTravesura(){const o=POMBE.on;POMBE.on=null;if(!o)return;E.pombe={.
 function pombeDevolver(){const s=E.pombe.esc;E.pombe.esc=null;if(!s||!s.k)return;E.desp[s.k]=(E.desp[s.k]||0)+s.n;E.pesos+=20;save();renderAll();
   setTimeout(()=>toast(`🌅 Aparecieron los ${s.n} ${(DESP[s.k]&&DESP[s.k].e)||''} que había escondido el Pomberito, y de yapa un caramelo: +$20.`),900);}
 function draw(){
-  if(!W)return;if(MOTOR.sirve())return MOTOR.cuadro();MOTOR.soltar();const t=performance.now()/1000;
+  if(!W)return;if(MOTOR.sirve()){if(MOTOR.cuadro()!==false)return;}else MOTOR.soltar();   // v122: si la lámina no llega a tapar la pantalla, este cuadro se dibuja entero, como antes
+  const t=performance.now()/1000;
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=backdrop();ctx.fillRect(0,0,cv.width,cv.height);
   ctx.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(W/2-cam.x*cam.z),DPR*(Hh/2-cam.y*cam.z));
   const view=BAT?BAT.view:VISIT?VISIT:null,list=view?view.items:E.items,own=view?view.own:land();
@@ -2421,7 +2422,11 @@ const MOTOR=(()=>{
     if(!capas&&t0Ev<0&&list.length>=50&&MOV.lento()){capas=true;   // con menos de 50 cosas el dibujo directo siempre conviene
       livianos=0;nCapas=list.length;qCapas=q;}
     return capas||siempre;}
-  const puede=()=>!viejo&&!BAT&&MODE==='farm'&&!GHOST;
+  // v122: en pantallas muy grandes la lámina (un tercio más ancha y más alta que la pantalla) pasa de lo que muchas placas de video
+  // manejan bien: ahí se dibuja directo, como antes de la v103.
+  const AREA_MAX=3.8e6,LADO_MAX=4096;
+  const entra=()=>cv.width*cv.height<=AREA_MAX&&cv.width*(1+2*MARG)<=LADO_MAX&&cv.height*(1+2*MARG)<=LADO_MAX;
+  const puede=()=>!viejo&&!BAT&&MODE==='farm'&&!GHOST&&entra();
   const sirve=()=>puede()&&evaluar();
   function soltar(){if(front||pase){front=null;pase=null;}}
   // Una caja en el mundo que seguro contiene el dibujo de un objeto (para saber qué redibujar cerca de un caminante).
@@ -2462,6 +2467,8 @@ const MOTOR=(()=>{
     }finally{ctx=sv.ctx;W=sv.W;Hh=sv.Hh;cam.x=sv.x;cam.y=sv.y;cam.z=sv.z;}
     ST.trozos++;}
   function debajo(g,list){if(SEL){const it=list.find(i=>i.id===SEL);if(it){foot(g,it.k,it.x,it.y,'rgba(242,234,216,.22)',1.6);rangoAro(g,it,true);}}}
+  // v122: ¿la lámina X (hecha con otra cámara) tapa todo lo que se mira ahora?
+  function cubre(X){const hx=X.W2/(2*X.cam.z),hy=X.H2/(2*X.cam.z);return Math.abs(X.cam.x-cam.x)+W/(2*cam.z)<=hx+.5&&Math.abs(X.cam.y-cam.y)+Hh/(2*cam.z)<=hy+.5;}
   function cuadro(){
     const now=performance.now(),t=now/1000;const view=VISIT?VISIT:null,list=view?view.items:E.items,own=view?view.own:land();
     if(ult){const dt=(now-ult)/Math.max(1,FRAME-ultF);if(dt<250){ema=ema*.9+dt*.1;if(ema>21)B=Math.max(1.5,B*.94);else if(ema<18.2)B=Math.min(8,B*1.04);}}ult=now;ultF=FRAME;   // por cuadro de pantalla (si se dibuja uno de cada dos, igual)
@@ -2469,11 +2476,16 @@ const MOTOR=(()=>{
     if(front&&(front.clave!==clave||front.list!==list)){libre.push(front.buf);front=null;}
     if(pase&&(pase.clave!==clave||pase.list!==list)){libre.push(pase.buf);pase=null;}
     let ya=!front;if(front&&front.sel!==SEL){ya=true;if(pase){libre.push(pase.buf);pase=null;}}   // tocaste algo: el resaltado sale en este mismo cuadro
-    if(libre.length>2)libre.length=2;
+    if(libre.length>1)libre.length=1;
+    // v122: si moviste o alejaste la cámara más de lo que la lámina guardada alcanza a tapar, antes quedaba media pantalla sin dibujar
+    // hasta que la lámina nueva estuviera lista. Ahora ese cuadro se dibuja entero (return false) y la lámina nueva se arma para donde estás.
+    const corto=!ya&&front&&!cubre(front);
+    if(corto&&pase&&!cubre(pase)){libre.push(pase.buf);pase=null;}
     if(!pase)pase=nuevoPase(clave,list,own,t);
     const sinc=ya;if(sinc)ST.sinc++;
     let tm=T0();trozo(pase,sinc?Infinity:now+B,sinc?1e9:Math.ceil(pase.objs.length/REPARTO));{const d=T0()-tm;ST.ms.trozo+=d;pase.ms+=d;pase.nt++;}tm=T0();
     if(pase.listo){if(pase.nt===1&&pase.ms<5)livianos++;else livianos=0;if(front)libre.push(front.buf);front=pase;pase=null;ST.pases++;}
+    if(!cubre(front)){ST.cortos=(ST.cortos||0)+1;return false;}
     // lo que se ve
     const g=ctx;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=backdrop();g.fillRect(0,0,cv.width,cv.height);
     g.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(W/2-cam.x*cam.z),DPR*(Hh/2-cam.y*cam.z));ST.ms.fondo+=T0()-tm;tm=T0();
@@ -2517,7 +2529,7 @@ const MOTOR=(()=>{
     try{pombeOjos(g,t);}catch(_){}
     drawSalaOver();ST.ms.arriba+=T0()-tm;
   }
-  return {sirve,cuadro,soltar,ST,get activo(){return sirve();},get capas(){return capas;},set siempre(v){siempre=!!v;},get B(){return B;},get viejo(){return viejo;},set viejo(v){viejo=!!v;soltar();}};
+  return {sirve,cuadro,soltar,ST,entra,get activo(){return sirve();},get capas(){return capas;},set siempre(v){siempre=!!v;},get B(){return B;},get viejo(){return viejo;},set viejo(v){viejo=!!v;soltar();try{localStorage.setItem('estancia-motor',viejo?'viejo':'');}catch(_){}}};
 })();
 // El alcance de una defensa: un aro en el piso (en el iso, un óvalo) con el radio que usa el malón.
 function rangoAro(g,it,ok=true,a=1){const R=RANGO[it.k];if(!R)return;const c=CAT[it.k],cx=it.x+c.w/2,cy=it.y+c.h/2,pts=[];
@@ -3651,12 +3663,14 @@ function openMenu(){
     <button id="m-pj">🧑 Tu personaje</button>${E.pets.length?'<button id="m-pets">🐾 Tus mascotas</button>':''}<button id="m-ped">📜 Pedidos y despensa</button><button id="m-moch">🎒 Mochila${notasVer().length?` · 📝 ${notasVer().length}`:''}</button>
     <button id="m-juegos">🎲 Juegos de la estancia</button><button id="m-help">❓ Cómo se juega</button><button id="m-log">⚔️ Últimos malones</button>
     <button id="m-snd">${SND?'🔊 Sonido: prendido':'🔇 Sonido: apagado'}</button>
+    <button id="m-motor" data-sin-ico>🖼️ Dibujo: ${MOTOR.viejo?'clásico':'automático'}</button>
     <label class="amb-vol">🌿 Ambiente <input type="range" id="m-amb" min="0" max="1" step="0.1" value="${AMB.vol}" aria-label="Volumen del ambiente"${SND?'':' disabled'}></label>
     ${window.LOGROS?'<button id="m-logros">🏅 Logros y retos</button>':''}<a href="./#tablas=estancia">🏆 Tabla</a>
     <a href="./#cuenta">👤 Mi cuenta</a><a href="./#juegos">🎮 Menú de juegos</a></div><p class="note" style="margin-top:auto;text-align:center">EstanciAR · versión 90</p>`);
   $('m-x').onclick=closeSide;$('m-help').onclick=()=>{closeSide();openHelp();};$('m-juegos').onclick=()=>{closeSide();openJuegos();};$('m-pj').onclick=()=>{closeSide();openPersonaje();};$('m-ped').onclick=()=>{closeSide();openPedidos();};$('m-moch').onclick=()=>{closeSide();openMochila();};
   if($('m-pets'))$('m-pets').onclick=()=>{closeSide();openShop('mascotas');};
   $('m-snd').onclick=()=>{SND=!SND;ls.set('estancia-sonido',SND?'1':'0');if(SND)ambStart();openMenu();};
+  $('m-motor').onclick=()=>{MOTOR.viejo=!MOTOR.viejo;openMenu();toast(MOTOR.viejo?'Dibujo clásico: todo se dibuja entero en cada cuadro':'Dibujo automático');};   // v122
   $('m-amb').oninput=e=>{AMB.vol=Number(e.target.value);ls.set('estancia-ambiente',String(AMB.vol));if(AMB.vol>0)ambStart();ambTick();};
   if($('m-logros'))$('m-logros').onclick=()=>LOGROS.abrir('estancia',{side:openSide,volver:openMenu,cerrar:closeSide});
   $('m-log').onclick=()=>{closeSide();sheet('Últimos malones',E.log.length?E.log.map(l=>`<p>${l.tipo==='ataque'?'⚔️ Atacaste a':'🚨 Te atacó'} <b>${esc(l.a)}</b> · ${'⭐'.repeat(l.estrellas)||'sin estrellas'} · ${fmt(l.pesos||0)}<i class="co"></i></p>`).join(''):'<p>Todavía no hubo malones.</p>');};
